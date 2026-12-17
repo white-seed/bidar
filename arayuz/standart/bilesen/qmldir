@@ -1,0 +1,17 @@
+module bilesen
+Kart 1.0 Kart.qml
+Hap 1.0 Hap.qml
+Seg 1.0 Seg.qml
+Dugme 1.0 Dugme.qml
+AnaDugme 1.0 AnaDugme.qml
+Ikon 1.0 Ikon.qml
+Cip 1.0 Cip.qml
+Deger 1.0 Deger.qml
+Anahtar 1.0 Anahtar.qml
+AyarSatiri 1.0 AyarSatiri.qml
+AyarGrubu 1.0 AyarGrubu.qml
+PanelSatiri 1.0 PanelSatiri.qml
+Dil 1.0 dil.js
+Olcek 1.0 Olcek.qml
+Gecis 1.0 Gecis.qml
+Teker 1.0 Teker.qml

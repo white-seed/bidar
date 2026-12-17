@@ -1,0 +1,109 @@
+{
+ "kaynak": "T.C. Diyanet İşleri Başkanlığı 2026 ve 2027 dini günler ve geceler takvimi. Diyanet'in kendi sayfası otomatik okunamadı; tarihler, Diyanet verisine atıf yapan şu sayfalarda birbirini tutan değerlerden alındı: https://www.milligazete.com.tr/2026-2027-diyanet-kandil-gunleri-takvimi-ve-mirac-kandili-ne-zaman-bir-yilda-iki-mirac-gecesi , https://www.islamgundemi.com/dini-gunler-takvimi-2027 , https://takvim.ihya.org/2026-yili-dini-gunler-takvimi.html . Kandiller gecenin başladığı akşamın (akşam ezanı) tarihiyle yazılıdır. Bayramlarda ilk gün yazılıdır. Resmî kontrol için: https://www.diyanet.gov.tr (Dini Günler ve Geceler)",
+ "gunler": [
+  {
+   "tarih": "2026-01-15",
+   "ad": "Miraç Kandili"
+  },
+  {
+   "tarih": "2026-02-02",
+   "ad": "Berat Kandili"
+  },
+  {
+   "tarih": "2026-02-19",
+   "ad": "Ramazan başlangıcı"
+  },
+  {
+   "tarih": "2026-03-16",
+   "ad": "Kadir Gecesi"
+  },
+  {
+   "tarih": "2026-03-19",
+   "ad": "Ramazan Bayramı arefesi"
+  },
+  {
+   "tarih": "2026-03-20",
+   "ad": "Ramazan Bayramı (3 gün)"
+  },
+  {
+   "tarih": "2026-05-26",
+   "ad": "Kurban Bayramı arefesi"
+  },
+  {
+   "tarih": "2026-05-27",
+   "ad": "Kurban Bayramı (4 gün)"
+  },
+  {
+   "tarih": "2026-06-16",
+   "ad": "Hicri yılbaşı"
+  },
+  {
+   "tarih": "2026-06-25",
+   "ad": "Aşure günü"
+  },
+  {
+   "tarih": "2026-08-24",
+   "ad": "Mevlid Kandili"
+  },
+  {
+   "tarih": "2026-12-10",
+   "ad": "Üç ayların başlangıcı · Regaib Kandili"
+  },
+  {
+   "tarih": "2027-01-04",
+   "ad": "Miraç Kandili"
+  },
+  {
+   "tarih": "2027-01-22",
+   "ad": "Berat Kandili"
+  },
+  {
+   "tarih": "2027-02-08",
+   "ad": "Ramazan başlangıcı"
+  },
+  {
+   "tarih": "2027-03-05",
+   "ad": "Kadir Gecesi"
+  },
+  {
+   "tarih": "2027-03-08",
+   "ad": "Ramazan Bayramı arefesi"
+  },
+  {
+   "tarih": "2027-03-09",
+   "ad": "Ramazan Bayramı (3 gün)"
+  },
+  {
+   "tarih": "2027-05-15",
+   "ad": "Kurban Bayramı arefesi"
+  },
+  {
+   "tarih": "2027-05-16",
+   "ad": "Kurban Bayramı (4 gün)"
+  },
+  {
+   "tarih": "2027-06-06",
+   "ad": "Hicri yılbaşı"
+  },
+  {
+   "tarih": "2027-06-15",
+   "ad": "Aşure günü"
+  },
+  {
+   "tarih": "2027-08-13",
+   "ad": "Mevlid Kandili"
+  },
+  {
+   "tarih": "2027-11-29",
+   "ad": "Üç ayların başlangıcı"
+  },
+  {
+   "tarih": "2027-12-02",
+   "ad": "Regaib Kandili"
+  },
+  {
+   "tarih": "2027-12-24",
+   "ad": "Miraç Kandili"
+  }
+ ]
+}

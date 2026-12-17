@@ -1,0 +1,5 @@
+{"baslik": "Saat", "aciklama": "Dijital, analog ya da kelimeyle saat bloğu (Genel'de sağ tık › Blok ekle).", "ikon": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM12 8v4l3 2", "ayarSayfalari": {"gorunum": 5},
+ "ayarlar": {"kelime": "yazi", "emoji": "vakit", "tarih": true, "hicri": false, "namaz": true, "saniye": true, "ustcubuk": false, "ustTarih": true, "ustSaniye": false},
+ "bloklar": {"Dijital": {"ad": "Saat · dijital", "s": 6, "hucreler": ["2x1", "1x1", "2x2"]},
+             "Analog": {"ad": "Saat · analog", "s": 4, "hucreler": ["1x1", "2x1", "2x2"]},
+             "Kelime": {"ad": "Saat · kelimeyle", "s": 6, "hucreler": ["2x1", "1x1", "2x2"]}}}

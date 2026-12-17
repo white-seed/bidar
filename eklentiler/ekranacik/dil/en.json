@@ -1,0 +1,6 @@
+{
+ "Ekranı açık tut": "Keep screen on",
+ "Bilgisayarı uyanık tutan kilit; Uyku kullanır.": "A lock that keeps the computer awake; used by Sleep.",
+ "systemd-inhibit bulunamadı, ekran açık tutulamıyor": "systemd-inhibit not found, can't keep the screen on",
+ "Ekran açık tutulamadı": "Couldn't keep the screen on"
+}

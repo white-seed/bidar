@@ -1,0 +1,30 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//sahte//TR
+BEGIN:VEVENT
+UID:aciklamali-gunluk
+DTSTART;TZID=Europe/Istanbul:20261201T140000
+DTEND;TZID=Europe/Istanbul:20261201T153000
+RRULE:FREQ=DAILY
+SUMMARY:Proje görüşmesi\, Çağrı
+DESCRIPTION:Gündem: şartname\, bütçe ve İş takvimi\nBağlantı: https://meet.goo
+ gle.com/abc-defg-hij\nNot: Öğle arasından sonra; ığüşöçİ\\\\yedek
+END:VEVENT
+BEGIN:VEVENT
+UID:aciklamali-html
+DTSTART;TZID=Europe/Istanbul:20261201T193000
+DTEND;TZID=Europe/Istanbul:20261201T203000
+RRULE:FREQ=DAILY
+SUMMARY:Okuma saati
+DESCRIPTION:<b>Kitap</b>: Suç ve Ceza<br>Özet: <a href="https://tr.wikipedi
+ a.org/wiki/Suç_ve_Ceza">vikipedi</a>
+END:VEVENT
+BEGIN:VEVENT
+UID:tek-satir
+DTSTART;TZID=Europe/Istanbul:20261201T121500
+DTEND;TZID=Europe/Istanbul:20261201T124500
+RRULE:FREQ=DAILY
+SUMMARY:Kısa toplantı
+DESCRIPTION:Tek satır açıklama
+END:VEVENT
+END:VCALENDAR

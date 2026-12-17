@@ -1,0 +1,4 @@
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# kasıtlı sıkı yazım stili: ';' ile tek satırlık deyimler, lambda atamaları, kısa değişken adları, sys.path sonrası içe aktarma
+ignore = ["E401", "E402", "E701", "E702", "E731", "E741"]

@@ -1,0 +1,1 @@
+{"baslik": "Dini günler", "aciklama": "Diyanet'in dini günler ve geceler listesi; yaklaşanlar Genel'de.", "ikon": "M12 3c-3 3-5 5-5 9a5 5 0 0 0 10 0c0-4-2-6-5-9zM4 21h16", "ayarlar": {"adet": 3}, "bloklar": {"DiniGunler": {"ad": "Dini günler", "s": 4, "sira": 8, "hucreler": ["1x1", "2x1"]}}, "kurulum": {"baslangic": ["sade", "ogrenci"], "ulke": ["TR"]}}

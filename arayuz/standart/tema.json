@@ -1,0 +1,29 @@
+{
+ "siyah": {
+  "bg": "#000000", "panel": "#0d0906", "panel2": "#17110c", "cizgi": "#2b2018",
+  "yazi": "#f0ebe6", "soluk": "#9d9389", "serin": "#ff8a3d", "sicak": "#ffb15c",
+  "iyi": "#5fd39a", "uyari": "#f2d05b", "kotu": "#ff5c6c", "odak": "#ff5468",
+  "kisa": "#5fd39a", "uzun": "#7cc4ff", "mor": "#b6a2ff", "anaYazi": "#1a0c03",
+  "sicakZemin": "#1c1009", "sicakKenar": "#553620", "odakZemin": "#1f0a0d", "odakKenar": "#552630",
+  "odakYazi": "#ffb3bb", "morZemin": "#140f1c", "morKenar": "#3c3170", "morYazi": "#cfc4ff",
+  "ortu": "#e6000000", "font": "", "mono": "monospace", "kartGuc": 1.3
+ },
+ "koyu": {
+  "bg": "#110f0e", "panel": "#1a1715", "panel2": "#23201d", "cizgi": "#322c28",
+  "yazi": "#efeae5", "soluk": "#9c938a", "serin": "#ff8a3d", "sicak": "#ffb15c",
+  "iyi": "#5fd39a", "uyari": "#f2d05b", "kotu": "#ff5c6c", "odak": "#ff5468",
+  "kisa": "#5fd39a", "uzun": "#7cc4ff", "mor": "#b6a2ff", "anaYazi": "#1a0c03",
+  "sicakZemin": "#24190f", "sicakKenar": "#5c3d22", "odakZemin": "#2b1416", "odakKenar": "#5c2830",
+  "odakYazi": "#ffb3bb", "morZemin": "#1d1828", "morKenar": "#4d3f86", "morYazi": "#cfc4ff",
+  "ortu": "#cc0a0807", "font": "", "mono": "monospace", "kartGuc": 1.3
+ },
+ "acik": {
+  "bg": "#efe9e3", "panel": "#ffffff", "panel2": "#efe8e0", "cizgi": "#e2d8cc",
+  "yazi": "#2b2620", "soluk": "#5c554c", "serin": "#ad4500", "sicak": "#a85400",
+  "iyi": "#147a43", "uyari": "#8c5e00", "kotu": "#c42a2a", "odak": "#b02c36",
+  "kisa": "#147a43", "uzun": "#1b66c2", "mor": "#6b45d6", "anaYazi": "#ffffff",
+  "sicakZemin": "#fbebdf", "sicakKenar": "#efc7a8", "odakZemin": "#f9e8e6", "odakKenar": "#ebc3bf",
+  "odakYazi": "#9a2630", "morZemin": "#efebf9", "morKenar": "#d2c9ee", "morYazi": "#5236b0",
+  "ortu": "#59302a22", "font": "", "mono": "monospace", "kartGuc": 1.4
+ }
+}

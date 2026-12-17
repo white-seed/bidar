@@ -1,0 +1,2 @@
+{"baslik": "Medya", "aciklama": "Çalan şarkı ve ses düzeyi; oynat/duraklat üst çubukta.",
+ "kurulum": {"baslangic": ["sade", "ogrenci"], "gereksinim": {"komut": ["busctl"]}}, "sira": 73, "ikon": "M9 18V6l10 6zM5 6v12", "bloklar": {"Medya": {"ad": "Çalan", "s": 4, "sira": 7, "hucreler": ["1x1", "2x1"]}}}

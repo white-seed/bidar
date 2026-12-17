@@ -1,0 +1,4 @@
+{"baslik": "Uyanık kal ve uyku", "ikon": "M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10zM15 3h4l-4 4h4", "aciklama": "Uyanık kal ya da süre dolunca uyut/kapat; ekranı karart.",
+ "kurulum": {"gereksinim": {"komut": ["systemctl", "systemd-inhibit"]}}, "sira": 90, "yalniz_bilgisayar": true, "gerekir": ["ekranacik"], "ayarSayfalari": {"sistem": 20},
+ "ayarlar": {"dk": 40, "eylem": "uyut", "ekran": "karar", "uyari": true, "saf": false, "karart": 0},
+ "bloklar": {"Uyanik": {"ad": "Uyanık kal", "s": 4, "sira": 7, "hucreler": ["1x1", "2x1"]}}}

@@ -1,0 +1,3 @@
+# Bîdâr: acer hwmon fan denetim dosyalarını (pwm ve pwm_enable) yalnız kurulumu yapan kullanıcıya (UID @UID@, yetki-kur.sh yazar) yazılabilir yapar.
+# Her dosya ayrı: tek fanlı modelde olmayan dosya öbürlerini engellemez. ($$ = udev'de düz $)
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="acer", RUN+="/bin/sh -c 'cd /sys%p || exit 0; for f in pwm1 pwm2 pwm1_enable pwm2_enable; do [ -e $$f ] && chown @UID@ $$f && chmod 0644 $$f; done; exit 0'"

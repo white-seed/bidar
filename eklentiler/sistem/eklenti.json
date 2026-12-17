@@ -1,0 +1,2 @@
+{"baslik": "Sistem", "aciklama": "Ağ, VPN, ses çıkışı, pil sağlığı, güncellemeler ve uygulamalar.",
+ "kurulum": {"gereksinim": {"komut": ["nmcli", "pactl"]}}, "sira": 80, "yalniz_bilgisayar": true, "ikon": "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 20h8M12 16v4", "ayarlar": {"aralik": 3, "vpn": "", "yuvaGizli": [], "g_vpn": true, "g_bakim": true, "g_pil": true, "g_ses": true, "g_ag": true, "g_uyg": true}}

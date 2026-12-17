@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 2.5 40 40">
+ <!-- Tepsi simgesi: "şapka î"; tepsi.py currentColor'ı (şapka) paletin yazı rengiyle değiştirir, yuvarlak hep turuncu #ff8a3d -->
+ <path d="M8 21.5L24 7L40 21.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="24" cy="33" r="9" fill="#ff8a3d"/>
+</svg>

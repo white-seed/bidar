@@ -1,0 +1,2 @@
+{"ayarSayfalari": {"gorunum": 20, "odak": 30, "uyarilar": 30}, "baslik": "Alışkanlık", "aciklama": "Her gün ya da haftada birkaç kez yapmak istediklerin; seri ve ilerleme.",
+ "kurulum": {"baslangic": ["ogrenci"]}, "sira": 36, "ikon": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM8.5 12.5l2.5 2.5l4.5-5", "ayarlar": {"hafta_basi": 0, "gun_sonu": 3, "hatirlatma": false}, "bloklar": {"Aliskanlik": {"ad": "Alışkanlıklar", "s": 4, "sira": 3, "hucreler": ["1x1", "2x1"]}}}

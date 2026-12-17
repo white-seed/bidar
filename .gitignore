@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+plan/
+# test çıktıları (görüntüler, loglar) depoya girmez; birim testleri ve araçlar girer
+test/out*/
+test/*.png
+test/*.log

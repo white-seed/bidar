@@ -1,0 +1,31 @@
+{
+ "baslik": "Çetele", "sira": 32, "ikon": "M4 20V10M9 20V4M14 20v-7M19 20V8",
+ "ayarSayfalari": {"odak": 20},
+ "ayarlar": {"konular": [], "hedef": 6, "sinir": "04:00", "sayac": "kronometre", "bosta": 5, "uzun": 3, "izin": false, "izinli": [],
+             "tam_ekran": false, "takvim_plan": true, "sik": {}},
+ "bloklar": {"Bugun": {"ad": "Çetele · bugün", "s": 4, "hucreler": ["1x1", "2x1"]}},
+ "komutlar": {
+  "durum": {"a": "çalışan/duraklatılmış oturum, boşta sorusu", "ornek": null, "sinif": "oku"},
+  "baslat": {"a": "konunun kronometresini başlatır (çalışan başka konu kapanır); konu yoksa son konu", "ornek": {"konu": "Olasılık"}, "sinif": "yaz"},
+  "durdur": {"a": "çalışan kronometreyi duraklatır", "ornek": null, "sinif": "yaz"},
+  "tus": {"a": "tek tuş: çalışıyorsa durdur, değilse son konudan sürdür", "ornek": null, "sinif": "yaz"},
+  "konu": {"a": "çalışırken konuyu değiştirir, durmuşken sıradaki konuyu seçer", "ornek": {"konu": "Ayrık Mat."}, "sinif": "yaz"},
+  "neden": {"a": "duraklatma nedeni (Mola/Namaz/Yemek/Toplantı; boş: geç)", "ornek": {"neden": "Namaz"}, "sinif": "yaz"},
+  "say": {"a": "boşta kalınan süre sayılsın mı; dk verilirse yalnız ilk dk dakika (en çok 24 sa)", "ornek": {"evet": true, "dk": 60}, "sinif": "yaz"},
+  "baslangic": {"a": "çalışan oturumun başlangıç saatini düzeltir", "ornek": {"bas": "09:05"}, "sinif": "yaz"},
+  "gorunum": {"a": "arayüzde gösterilen hafta/ay (o dönemin bir günü)", "ornek": {"gun": "2026-12-01"}, "sinif": "yaz"},
+  "kayit_ekle": {"a": "geriye dönük kayıt; saat gün sınırına göre o güne (gun yoksa bugün)", "ornek": {"konu": "Olasılık", "bas": "09:10", "bit": "10:00", "gun": "2026-12-15"}, "sinif": "yaz"},
+  "kayit_duzenle": {"a": "kaydın konusu/başı/sonu", "ornek": {"id": "a1b2c3d4", "bit": "10:20"}, "sinif": "yaz"},
+  "kayit_bol": {"a": "kaydı verilen anda ikiye böler (ikinci parçaya başka konu verilebilir)", "ornek": {"id": "a1b2c3d4", "t": "09:40", "konu": "Veri Yap."}, "sinif": "yaz"},
+  "kayit_sil": {"a": "kaydı siler", "ornek": {"id": "a1b2c3d4"}, "sinif": "yaz"},
+  "geri_al": {"a": "son kayıt işlemini (ekle/düzenle/böl/sil/adlandır) geri alır", "ornek": null, "sinif": "yaz"},
+  "kayitlar": {"a": "bir günün kayıtları (cevap)", "ornek": {"gun": "2026-12-15"}, "sinif": "oku"},
+  "plan_ekle": {"a": "plan bloğu; gunler (0=Pzt) verilirse her hafta tekrarlar", "ornek": {"konu": "Olasılık", "bas": "20:00", "bit": "21:30", "gunler": [0, 2]}, "sinif": "yaz"},
+  "plan_sil": {"a": "plan bloğunu siler", "ornek": {"id": "a1b2c3d4"}, "sinif": "yaz"},
+  "plan": {"a": "plan listesi ve bugünün planı (Takvim dahil)", "ornek": {"gun": "2026-12-15"}, "sinif": "oku"},
+  "istatistik": {"a": "gun/hafta/ay/hepsi özeti: toplam, ortalama, en uzun, ilk başlama, plan oranı, konular", "ornek": {"donem": "hafta", "gun": "2026-12-15"}, "sinif": "oku"},
+  "hedef": {"a": "günlük hedef ve bugünkü ilerleme; değiştirmek: {op: ayar, k: cetele.hedef, v: saat}", "ornek": null, "sinif": "oku"},
+  "disa_aktar": {"a": "veri klasörüne (cetele/disa/) csv, json, md ya da hepsi", "ornek": {"bicim": "hepsi"}, "sinif": "yaz"},
+  "konu_adlandir": {"a": "konunun adını kayıtlarda ve planda değiştirir", "ornek": {"eski": "Olasılık", "yeni": "İstatistik"}, "sinif": "yaz"}
+ }
+}

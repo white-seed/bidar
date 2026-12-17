@@ -1,0 +1,2 @@
+{"ayarSayfalari": {"bolumler": 20}, "baslik": "Yapılacaklar", "aciklama": "Basit yapılacaklar listesi.",
+ "kurulum": {"baslangic": ["sade", "ogrenci"]}, "sira": 70, "ikon": "M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7", "ayarlar": {"liste": [], "bitenleriGizle": false, "enFazla": 6}, "bloklar": {"Yapilacaklar": {"ad": "Yapılacaklar", "s": 4, "sira": 5, "hucreler": ["1x1", "2x1"]}}}

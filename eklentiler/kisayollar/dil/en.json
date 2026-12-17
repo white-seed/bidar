@@ -1,0 +1,13 @@
+{
+ "Kısayollar": "Shortcuts",
+ "Sil": "Delete",
+ "Yeni kısayol": "New shortcut",
+ "Adres (http…) ya da komut; komut bu bilgisayarda çalıştırılır.": "Address (http…) or command; commands run on this computer.",
+ "Ad": "Name",
+ "Adres ya da komut": "Address or command",
+ "Ekle": "Add",
+ "Sık açtığın adresler ve komutlar tek tıkla.": "Your frequent addresses and commands in one click.",
+ "kısayol bulunamadı": "shortcut not found",
+ "Henüz kısayol yok. Ayarlar › Bölümler › Kısayollar'dan adres ya da komut ekle.": "No shortcuts yet. Add an address or command in Settings › Sections › Shortcuts.",
+ "Kısayol açılamadı: {e}": "Could not open shortcut: {e}"
+}
