@@ -189,7 +189,7 @@ def _cevir(ctx, x, son):
     _is.setdefault("cevri", set()).add(x["id"])
     _arka(x["id"], "cevri", ["dikte", "transcribe", "--json", "-q", "--no-timestamps",
                              "--cleanup" if ctx.ayar("temizle") else "--no-cleanup", str(son)], 1800,
-          "(kuru) sesli notun deneme çevirisi" if KURU else None)
+          "(kuru) sesli notun deneme çevirisi" if KURU else None)  # ceviri: yok (yalnız KM_KURU)
 
 
 def _kaydedici(yol):

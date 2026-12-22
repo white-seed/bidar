@@ -1,5 +1,6 @@
 // Alışkanlık: ortak yardımcılar (gün adları, sıklık metni, değer metni, tarih aritmetiği).
-const GUN = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)
+// kısa gün adları Pazartesi'den başlayarak, arayüz dilinin yerelinden (Qt.locale dayName: 0 = Pazar; 1 = kısa biçim)
+const GUN = [1, 2, 3, 4, 5, 6, 0].map(g => Qt.locale(_yerel).dayName(g, 1))
 const RENK = ["serin", "iyi", "uyari", "sicak", "mor", "odak"]
 
 function siklik(a) {
@@ -22,5 +23,6 @@ function gunMetni(iso, bugun) {
     if (iso === bugun) return _t("bugün")
     if (iso === gunEkle(bugun, -1)) return _t("dün")
     const d = new Date(iso + "T00:00:00Z")
-    return d.getUTCDate() + " " + _t(["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][d.getUTCMonth()]) + " " + GUN[haftaGunu(iso)]
+    return _t("{gun} {ay} {haftagunu}").replace("{gun}", d.getUTCDate()).replace("{ay}", Qt.locale(_yerel).monthName(d.getUTCMonth(), 1))
+        .replace("{haftagunu}", GUN[haftaGunu(iso)])
 }

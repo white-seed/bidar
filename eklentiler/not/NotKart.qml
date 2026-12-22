@@ -81,7 +81,8 @@ Rectangle {
         TextEdit {
             id: alan; objectName: "alan"
             visible: k.yaziVar
-            Layout.fillWidth: true; wrapMode: TextEdit.Wrap; selectByMouse: true
+            Layout.fillWidth: true; selectByMouse: true
+            wrapMode: /\S{5000}/.test(kayitli) ? TextEdit.WrapAnywhere : TextEdit.Wrap  // boşluksuz dev metin (ör. base64) sözcük sarmada pencereyi kilitliyordu
             color: k.p.yazi; selectionColor: Qt.alpha(k.p.kirmizi, 0.35); selectedTextColor: k.p.yazi
             font.pixelSize: 14
             readonly property string kayitli: k.n.metin || ""

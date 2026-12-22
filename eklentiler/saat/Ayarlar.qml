@@ -18,7 +18,7 @@ ColumnLayout {
                      acik: km.ayar["saat.hicri"] === true; onDegisti: v => km.ayarla("saat.hicri", v) }
         gelismis: [
             AyarSatiri {
-                baslik: _t("Kelimeli saat"); aciklama: _t("Ör. ") + S.kelime(a.an, km.ayar["saat.kelime"] === "rakam")
+                baslik: _t("Kelimeli saat"); aciklama: _t("Ör. {ornek}").replace("{ornek}", S.kelime(a.an, km.ayar["saat.kelime"] === "rakam"))
                 Seg { secenekler: [["yazi", _t("Yazıyla")], ["rakam", _t("Rakamla")]]; secili: km.ayar["saat.kelime"] || "yazi"; onSecildi: v => km.ayarla("saat.kelime", v) }
             },
             AyarSatiri {

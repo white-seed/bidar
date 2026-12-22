@@ -107,7 +107,7 @@ import json
 GERCEK = json.loads((Path(__file__).parent / "ogren-ornek.json").read_text())
 for profil, tb in GERCEK["oto"].items():
     g = F.grafik(tb, [])
-    bekle(set(g) == {"sessiz", "otomatik", "maks", "ozel"} and all(len(q) == 2 for c in g.values() for q in c), f"{profil}: dört kip, noktalar [ısı, rpm]")
+    bekle(set(g) == {"sessiz", "otomatik", "maks", "ozel", "ozel_etkin"} and all(len(q) == 2 for c in g.values() for q in c), f"{profil}: dört kip, noktalar [ısı, rpm]")
     for m in ("sessiz", "otomatik", "maks"):
         c = g[m]
         bekle(c[0][0] == 30 and c[-1][0] == 100 and all(a[1] <= b[1] for a, b in zip(c, c[1:])), f"{profil} {m}: 30-100 °C, ısıyla azalmaz {[q[1] for q in c][::5]}")
@@ -191,6 +191,13 @@ import os
 os.environ.pop("KM_KURU", None)
 assert os.environ.get("XDG_RUNTIME_DIR") and F.YAZ_KILIDI.parent == Path(os.environ["XDG_RUNTIME_DIR"]), "ayrı XDG_RUNTIME_DIR gerekir"
 ASIL = {k: getattr(F, k) for k in ("_oku", "_yaz", "_yol", "_profil")}
+import tempfile
+_kum = tempfile.TemporaryDirectory()  # sürücü seçimi, süreç taraması ve özgün durum dosyası da sahte köklere bakar
+F.HWMON, F.PROC, F.OZGUN = Path(_kum.name) / "hwmon", Path(_kum.name) / "proc", Path(_kum.name) / "ozgun.json"
+(F.HWMON / "hwmon0").mkdir(parents=True)
+F.PROC.mkdir()
+for _ad, _v in {"name": "acer", "pwm1": 63, "pwm2": 63, "pwm1_enable": 2, "pwm2_enable": 2}.items():
+    (F.HWMON / "hwmon0" / _ad).write_text(f"{_v}\n")
 hw = {"pwm1_enable": 2, "pwm2_enable": 2, "pwm1": 63, "pwm2": 63}
 fanlar = [Fan(2000), Fan(2000)]
 F._oku = lambda ad, f: hw.get(f, 0)
@@ -228,7 +235,9 @@ tur(45, 80)
 tur(62, 100)
 bekle(F.oto_tahmin(F._d["ogren"]["oto"]["quiet"][0], 60) >= 2000, f"ölçülmemiş 60 °C: tahmin en az son ölçülen, Sessiz kendi eğrisiyle sürer {F._d['ogren']['oto']}")
 r = tur(62, 40)
-bekle(hw["pwm1_enable"] == 1 and abs(fanlar[0].rpm - round(F.rpm_hesapla(62, S))) <= 200, f"sessiz 62 °C: elle, otomatikten düşük ({r}, {fanlar[0].rpm} rpm)")
+bekle(hw["pwm1_enable"] == 1 and fanlar[0].rpm < 2900, f"sessiz 62 °C: eğri ({round(F.rpm_hesapla(62, S))}) taban altında, sürücü (3000) tabandan hızlı: elle tabanda ({r}, {fanlar[0].rpm} rpm)")
+r = tur(66, 40)
+bekle(hw["pwm1_enable"] == 1 and abs(fanlar[0].rpm - round(F.rpm_hesapla(66, S))) <= 200, f"sessiz 66 °C: elle, otomatikten düşük ({r}, {fanlar[0].rpm} rpm)")
 r = tur(91)
 bekle(hw["pwm1"] == hw["pwm2"] == 255, f"güvenlik 91 °C: 255 ({r})")
 tur(62, 5)
@@ -238,7 +247,8 @@ r = F._denetle(Ctx(), 62, [f.rpm for f in fanlar], ham=92)  # işlemci 62, GPU y
 bekle(hw["pwm1"] == hw["pwm2"] == 255, f"güvenlik: işlemci 62 °C ama GPU/Acer 92 °C: 255 ({r})")
 Ctx.a["mod"] = "ozel"
 r = tur(40, 30)
-bekle(hw["pwm1_enable"] == 1 and hw["pwm1"] == 0 and fanlar[0].rpm == 0, f"özel 40 °C (667 < en_az/2, sürücü dönüyor): elle 0, fan durur ({r})")
+bekle(F._d["ogren"]["taban"][0] > 0 and hw["pwm1_enable"] == 1 and hw["pwm1"] == 0 and fanlar[0].rpm == 0,
+      f"özel 40 °C, elle kipte DURABİLEN fan (durma PWM'i öğrenildi, elle taban 0): elle 0, fan durur ({r})")
 
 # Kök (kullanıcının gözlemi: Özel, 40 °C ≈ 667 RPM): öğrenme yokken eski kod hedefi fanın durma eşiğinin altında kovalıyordu;
 # yavaşça duran (adımda %15) EC fanı 1657→381→1657 dur-kalk yapıyordu. Şimdi: ısı 38-50 °C arası gürültülü gezinirken kalkış az.
@@ -302,7 +312,9 @@ r = [F._denetle(Ctx7(), 50, [2000, 2000], ham=x) and (dosya("pwm1"), dosya("pwm1
 bekle(r == [("255", "1")] * 5 + [("255", "2")], f"otomatik 84/86 °C arası: tam hızda kalır, {F.GUV_HIST} °C altında sürücü {r}")
 Ctx7.a["mod"] = "ozel"
 F._d["ogren"]["oto"]["quiet"] = [{}, "bozuk"]  # GPU fanının öğrenmesi bozuk: o fanın hesabı hata verir
+Ctx7.a["egri"] = [[30, 3000], [95, 3000]]  # elle kip tabanının üstü
 r = F._denetle(Ctx7(), 60, [3000, 3000])
+Ctx7.a["egri"] = M
 bekle(dosya("pwm1_enable") == "1" and dosya("pwm2_enable") == "2" and "AttributeError" in r, f"bir fanın hatası: yalnız o fan sürücüye, öbürü sürer ({r})")
 F._d["tam"] = False
 r = F._denetle(Ctx7(), 60, [3000, 3000], ham=90)

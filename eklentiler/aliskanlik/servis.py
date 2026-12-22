@@ -127,7 +127,8 @@ def hesap(h, k, bugun_, hafta_basi=0):
     return {"guc": round(guc * 100), "seri": seri, "en_uzun": en, "seri_birim": dil.t("hafta" if sik == "hafta" else "gün"),
             "adim": round((1 - m) * 100, 1), "hafta_say": hafta_say, "bugun": v, "deger": deger(v),
             "vade": (sik != "gunler" or bugun_.weekday() in gunler) and (sik != "hafta" or hafta_say < n or (v or 0) > 0),
-            "son7": [son.get(bugun_ - timedelta(6 - i), 0) if bugun_ - timedelta(6 - i) >= bas else None for i in range(7)],
+            "son7": [son.get(g_, 0) if (g_ := bugun_ - timedelta(6 - i)) >= bas and (sik != "gunler" or g_.weekday() in gunler or son.get(g_)) else None
+                     for i in range(7)],  # None: başlamadan önce ya da planda olmayan gün
             "isi": [son.get(isi_bas + timedelta(i), 0) if bas <= isi_bas + timedelta(i) else None
                     for i in range((bugun_ - isi_bas).days + 1)]}
 

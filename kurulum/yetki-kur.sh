@@ -1,9 +1,10 @@
 #!/bin/sh
 # Bîdâr'ın fanları ve performans profilini değiştirebilmesi için bir kez çalıştır:
 #   sudo sh kurulum/yetki-kur.sh        (geri almak için: sudo sh kurulum/yetki-kur.sh kaldir)
-# Yalnız şu dosyalar seni çağıran kullanıcıya ait (ve yalnız ona yazılabilir) olur: acer hwmon pwm1, pwm2, pwm1_enable,
-# pwm2_enable ve /sys/firmware/acpi/platform_profile. Grup kullanılmaz: ortak gruplardaki (users vb.) öbür kullanıcılar
-# fanlara yazamaz. Kullanıcı pkexec'te PKEXEC_UID, sudo'da SUDO_UID; doğrudan root olarak çalıştırılmaz. Yeniden başlatmada da kalır.
+# Yalnız şu dosyalar seni çağıran kullanıcıya ait (ve yalnız ona yazılabilir) olur: desteklenen hwmon fan sürücülerinin
+# (acer, thinkpad, dell_smm, asus, asus_custom_fan_curve, hp, legion_hwmon, nct6775 çipleri, it87) pwm1-2, pwm1-2_enable ve
+# (yalnız asus_custom_fan_curve) pwm1-2_auto_point1-8_{pwm,temp} dosyaları ve /sys/firmware/acpi/platform_profile.
+# Grup kullanılmaz: ortak gruplardaki (users vb.) öbür kullanıcılar fanlara yazamaz. Kullanıcı pkexec'te PKEXEC_UID, sudo'da SUDO_UID; doğrudan root olarak çalıştırılmaz. Yeniden başlatmada da kalır.
 set -eu
 cd "$(dirname "$0")"
 KURAL=/etc/udev/rules.d/99-bidar.rules
@@ -26,9 +27,15 @@ sed "s/@UID@/$KUL/g" bidar.conf > "$CONF"
 chmod 644 "$KURAL" "$CONF"
 udevadm control --reload
 udevadm trigger --subsystem-match=hwmon --action=change
+udevadm settle --timeout=10 || true  # izinler uygulanmadan aşağıdaki liste eski durumu gösterir
 systemd-tmpfiles --create "$CONF"
 ls -l /sys/firmware/acpi/platform_profile 2>/dev/null || true
 for d in /sys/class/hwmon/*; do
-    if [ "$(cat "$d/name" 2>/dev/null)" = acer ]; then ls -l "$d"/pwm*; fi
+    case "$(cat "$d/name" 2>/dev/null)" in
+        acer|thinkpad|dell_smm|asus|asus_custom_fan_curve|hp|legion_hwmon|nct6106|nct6116|nct6775|nct6776|nct6779|nct6791|nct6792|nct6793|nct6795|nct6796|nct6797|nct6798|nct6799|it8*) ls -l "$d"/pwm* 2>/dev/null || true;;
+    esac
 done
+if [ -e /sys/module/thinkpad_acpi/parameters/fan_control ] && [ "$(cat /sys/module/thinkpad_acpi/parameters/fan_control)" != Y ]; then
+    echo "ThinkPad: fan yazma sürücüde kapalı. Açmak için: echo 'options thinkpad_acpi fan_control=1' > /etc/modprobe.d/thinkpad_acpi.conf ve yeniden başlat."
+fi
 exit 0

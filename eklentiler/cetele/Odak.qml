@@ -18,7 +18,7 @@ Popup {
     onCChanged: { if (c.calisan && !_onceki && km.ayar["cetele.tam_ekran"]) open(); _onceki = !!c.calisan }
     parent: Overlay.overlay; x: 0; y: 0; width: parent ? parent.width : 0; height: parent ? parent.height : 0
     modal: true; padding: 0; focus: true; closePolicy: Popup.CloseOnEscape
-    Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; enabled: o.opened; onActivated: o.close() }
+    Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; enabled: o.opened; onActivated: o.close(); onActivatedAmbiguously: o.close() }
     Overlay.modal: Rectangle { color: "transparent" }
     background: Rectangle { color: km.tema.bg }
     contentItem: Item {

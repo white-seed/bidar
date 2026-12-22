@@ -11,7 +11,8 @@ KURU = bool(os.environ.get("KM_KURU"))
 UC = "https://servis.mgm.gov.tr/web/"
 OM = "https://api.open-meteo.com/v1/forecast"
 BASLIK = {"Origin": "https://www.mgm.gov.tr", "Referer": "https://www.mgm.gov.tr/", "User-Agent": "Mozilla/5.0"}
-GUNLER = ("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
+GUNLER = ("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")  # ceviri: dinamik (dil.t; servis tarafında Qt yereli yok)
+# ceviri: dinamik (dil.t(.., "hava"))
 HADISE = {"A": "Açık", "AB": "Az bulutlu", "PB": "Parçalı bulutlu", "CB": "Çok bulutlu", "HY": "Hafif yağmurlu",
           "Y": "Yağmurlu", "KY": "Kuvvetli yağmurlu", "SY": "Sağanak", "HSY": "Hafif sağanak", "KSY": "Kuvvetli sağanak",
           "K": "Karlı", "HK": "Hafif karlı", "KK": "Kuvvetli karlı", "YK": "Karla karışık yağmurlu", "S": "Sisli",

@@ -31,11 +31,20 @@ ColumnLayout {
         AyarSatiri {  // seçim yalnız Türkiye'de anlamlı (MGM yalnız orada); dışarıda kendiliğinden Open-Meteo
             goster: (km.ayar["genel.yer"] || {}).ulke_kodu === "TR" || !!km.ayar["hava.kaynak"]
             baslik: _t("Hava kaynağı")
-            aciklama: (km.ayar["hava.kaynak"] ? "" : _t("Otomatik: konum Türkiye'deyse MGM, değilse Open-Meteo. Şu an "))
-                      + (a.kaynak === "openmeteo" ? _t("Open-Meteo: dünyanın her yeri, açık kaynak, anahtarsız; yağış olasılığı ve UV de verir.")
-                                                  : _t("MGM: Meteoroloji Genel Müdürlüğü, yalnız Türkiye."))
+            readonly property string kaynakAd: a.kaynak === "openmeteo" ? _t("Open-Meteo: dünyanın her yeri, açık kaynak, anahtarsız; yağış olasılığı ve UV de verir.")
+                                                                        : _t("MGM: Meteoroloji Genel Müdürlüğü, yalnız Türkiye.")
+            aciklama: km.ayar["hava.kaynak"] ? kaynakAd : _t("Otomatik: konum Türkiye'deyse MGM, değilse Open-Meteo. Şu an {kaynak}").replace("{kaynak}", kaynakAd)
             Seg { secenekler: [["", _t("Otomatik")], ["mgm", _t("MGM (Türkiye)")], ["openmeteo", _t("Open-Meteo (dünya)")]]; secili: km.ayar["hava.kaynak"] || ""
                   onSecildi: v => km.ayarla("hava.kaynak", v) }
+        }
+        AyarSatiri { baslik: _t("Tepside hava"); aciklama: _t("Görev çubuğunda ayrı simge; basınca hava açılır. Pencere kapansa da kalır.")
+                     acik: !!km.ayar["hava.tepsi"]; onDegisti: v => km.ayarla("hava.tepsi", v) }
+        AyarSatiri { goster: !!km.ayar["hava.tepsi"]; baslik: _t("Bilgisayar açılınca da göster"); aciklama: _t("Kapalıyken simge Bîdâr'ı açınca gelir.")
+                     acik: !!km.ayar["genel.oturum"]; onDegisti: v => km.ayarla("genel.oturum", v) }
+        AyarSatiri {
+            goster: !!km.ayar["hava.tepsi"]; baslik: _t("Tepside görünen")
+            Seg { secenekler: [["derece", _t("Derece")], ["simge", _t("Simge")]]; secili: km.ayar["hava.tepsiBicim"] || "derece"
+                  onSecildi: v => km.ayarla("hava.tepsiBicim", v) }
         }
     }
     AyarGrubu {

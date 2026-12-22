@@ -1,4 +1,5 @@
 .pragma library
+var katman = null  // açık Odak katmanı: Genel bloğu ve Pomodoro sayfası birlikte bellekte, ikisi birden açılmasın (Esc belirsiz kalıyordu)
 const AD = { odak: _t("Odak"), kisa: _t("Kısa mola"), uzun: _t("Uzun mola") }
 function kac(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") }
 function sure(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }

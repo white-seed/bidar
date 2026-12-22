@@ -14,6 +14,7 @@ PanelSatiri {
     aktif: !!d.bas || !!d.bitis || d.kilit === true
     ikon: !aktif ? U.IKON.uyut : U.IKON[ekran] || U.IKON.normal
     ad: _t("Uyanık kal"); deger: !aktif ? _t("kapalı") : d.bitis ? U.sure(kalan) : _t("süresiz")
+    ada: aktif; renk: aktif ? km.tema.mor : km.tema.yazi; adaOran: d.bitis && d.toplam ? kalan / d.toplam : -1; dugme: "M7 7h10v10H7z"
     baslik: _t("Uyanık kal · uyku"); git: "sistem"
     onBas: aktif ? km.komut("uyku", "durdur")
                  : km.komut("uyku", "baslat", { dk: km.ayar["uyku.dk"] ?? 40, eylem: km.ayar["uyku.eylem"] || "uyut", ekran: ekranAyar })

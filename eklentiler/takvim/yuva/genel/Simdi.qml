@@ -15,7 +15,7 @@ Kart {
     readonly property var sonralar: b.filter(x => x.sonra).slice(1, 3)
     readonly property var on: su || sonra  // öne çıkan blok
     readonly property int sv: genelde ? (satir >= 2 ? 2 : sutun >= 2 ? 1 : 0) : (boyut >= 12 ? 2 : boyut >= 6 ? 1 : 0)
-    function sure(d) { return d < 60 ? d + _t(" dk") : Math.floor(d / 60) + _t(" sa") + (d % 60 ? " " + d % 60 + _t(" dk") : "") }
+    function sure(d) { return (d < 60 ? _t("{d} dk") : d % 60 ? _t("{s} sa {d} dk") : _t("{s} sa")).replace("{s}", Math.floor(d / 60)).replace("{d}", d % 60) }
     readonly property string alt: su ? _t("{n} kaldı").replace("{n}", sure(su.kalan)) : sonra ? Dil.de(sonra.bas) + " · " + _t("{n} sonra").replace("{n}", sure(sonra.b0 - dakika)) : ""
     baslik: su || !sonra ? _t("Şu an") : _t("Sıradaki"); hap: sv ? _t("takvim") : ""; hapRenk: km.tema.serin
     ColumnLayout {

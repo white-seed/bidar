@@ -34,7 +34,7 @@ Kart {
         Item { visible: o.kb === 2; Layout.fillHeight: true }
         Label {
             visible: o.kb === 2 && !!o.namaz; Layout.alignment: Qt.AlignHCenter; textFormat: Text.StyledText; color: km.tema.uyari; font { pixelSize: 12; weight: Font.DemiBold }
-            text: o.namaz ? _t("Sıradaki: ") + o.namaz.ad + " " + o.namaz.saat + "  <font color='" + km.tema.soluk + "'>· " + o.namaz.kalan + "</font>" : ""
+            text: o.namaz ? _t("Sıradaki: {ad} {saat}").replace("{ad}", () => o.namaz.ad).replace("{saat}", () => o.namaz.saat) + "  <font color='" + km.tema.soluk + "'>· " + o.namaz.kalan + "</font>" : ""
         }
         GridLayout {
             visible: o.kb === 2 && !!o.namaz; Layout.fillWidth: true; Layout.topMargin: 4; columns: 3; columnSpacing: 4; rowSpacing: 4

@@ -11,6 +11,7 @@ ColumnLayout {
     property string baslik
     property string gelismisBaslik: _t("Gelişmiş")
     property bool gelismisAcik: false
+    property bool aramaActi: false  // "Gelişmiş"i arama açtıysa arama bitince kapanır
     property bool gelismisGoster: true
     property bool goster: true  // eklenti: bu grup bu sayfada mı
     property bool aramaGizli: false

@@ -16,13 +16,17 @@ ColumnLayout {
     AyarGrubu {
         goster: a.sayfa === "" || a.sayfa === "odak"; baslik: a.sayfa === "" ? "" : _t("Pomodoro")
         Repeater {
-            model: [["odak", _t("Odak"), 1, 999, _t("dk")], ["kisa", _t("Kısa mola"), 1, 999, _t("dk")], ["uzun", _t("Uzun mola"), 1, 999, _t("dk")], ["tur", _t("Uzun moladan önce tur"), 1, 99, ""]]
+            model: [["odak", _t("Odak"), 1, 999, true], ["kisa", _t("Kısa mola"), 1, 999, true], ["uzun", _t("Uzun mola"), 1, 999, true], ["tur", _t("Uzun moladan önce tur"), 1, 99, false]]
             AyarSatiri {
                 baslik: modelData[1]
                 SpinBox {
-                    from: modelData[2]; to: modelData[3]; editable: true; implicitWidth: 130; value: km.ayar["pomodoro." + modelData[0]] || from
+                    id: sb
+                    // genişlik metne göre: "25 dk" 130'a sığar, uzun birimde (ör. "25 min") düğmeler kadar genişler
+                    from: modelData[2]; to: modelData[3]; editable: true; implicitWidth: Math.max(130, olc.advanceWidth + up.indicator.width + down.indicator.width + 16)
+                    value: km.ayar["pomodoro." + modelData[0]] || from
                     onValueModified: km.ayarla("pomodoro." + modelData[0], value)
-                    textFromValue: v => v + (modelData[4] ? " " + modelData[4] : ""); valueFromText: x => parseInt(x) || from
+                    textFromValue: v => modelData[4] ? _t("{n} dk").replace("{n}", v) : String(v); valueFromText: x => parseInt(x) || from
+                    TextMetrics { id: olc; font: sb.font; text: sb.textFromValue(Math.max(sb.value, 10), sb.locale) }
                 }
             }
         }
@@ -33,11 +37,17 @@ ColumnLayout {
         }
         Repeater {
             model: [["mola_oto", _t("Molayı kendiliğinden başlat"), ""], ["odak_oto", _t("Odağı kendiliğinden başlat"), ""],
-                    ["odak_modu", _t("Odakta tam ekran"), _t("Odak başlayınca pencere sayaçla kaplanır; Esc kapatır.")],
+                    ["odak_modu", _t("Odakta sayacı aç"), _t("Odak başlayınca sayaç pencerede öne gelir; Esc küçültür.")],
                     ["soru", _t("Takvim bloğunda sor"), _t("Çalışma ya da ders bloğu başlayınca pencerede “Başlatayım mı?” çıkar.")],
                     ["bildirim", _t("Bildirimler"), _t("Faz dolunca masaüstü bildirimi.")]]
             AyarSatiri { baslik: modelData[1]; aciklama: modelData[2]; acik: !!km.ayar["pomodoro." + modelData[0]]
                          onDegisti: v => km.ayarla("pomodoro." + modelData[0], v) }
+        }
+        AyarSatiri {
+            goster: !!km.ayar["pomodoro.odak_modu"]
+            baslik: _t("Sayacın açılışı"); aciklama: _t("Pencereyi kaplar ya da sağ altta küçük durur; açıkken değiştirilebilir.")
+            Seg { secenekler: [["pencere", _t("Pencerede")], ["kucuk", _t("Küçük")]]
+                  secili: km.ayar["pomodoro.odak_bicim"] || "pencere"; onSecildi: v => km.ayarla("pomodoro.odak_bicim", v) }
         }
         AyarSatiri {
             goster: !!km.ayar["pomodoro.bildirim"]

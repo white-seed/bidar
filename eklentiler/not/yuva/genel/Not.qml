@@ -13,7 +13,7 @@ Kart {
     readonly property var notlar: d.notlar || []
     readonly property bool buyuk: sutun * satir > 1  // 1x1'den büyük kalıpta geniş görünüm
     readonly property int kac: buyuk ? (sutun > satir ? 2 : 3) : 1
-    baslik: _t("Notlar"); hap: notlar.length + _t(" not"); hedef: "not"
+    baslik: _t("Notlar"); hap: (notlar.length === 1 ? _t("{n} not", "tekil") : _t("{n} not")).replace("{n}", notlar.length); hedef: "not"
     color: pal.zemin
     Yakala { p: pal; kucuk: true; visible: kart.buyuk; Layout.fillWidth: true }
     GridLayout {
@@ -35,7 +35,7 @@ Kart {
                     }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: kart.buyuk ? 3 : 4
-                        text: n.metin || n.cevri || (n.ses ? "▶ " + pal.sn(n.sure || 0) : _t("Boş not"))
+                        text: (n.metin || n.cevri || "").slice(0, 600) || (n.ses ? "▶ " + pal.sn(n.sure || 0) : _t("Boş not"))
                         color: n.metin ? pal.yazi : pal.soluk; font.pixelSize: 13; lineHeight: 1.15
                     }
                 }

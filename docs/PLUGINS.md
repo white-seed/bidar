@@ -23,7 +23,8 @@ load it. Only `eklenti.json` is required. You never need to edit the core or ano
 | `yuva/genel/*.qml` | blocks for the Home grid (root: `Kart`) |
 | `yuva/panel/*.qml` | rows in the corner panel (root: `PanelSatiri`) |
 | `yuva/ustcubuk/*.qml` | top-bar indicator (root: `Cip`) |
-| `yuva/sistem/*.qml` | full-width card on the System page (root: `Kart`) |
+| `yuva/sistem/*.qml` | card on the System page (root: `Kart`; width is set by the page, must stay readable at 260 px) |
+| `yuva/tepsi/*.qml` | the plugin's own tray icon (root: `TepsiSimge`; shown only when the plugin's `tepsi` setting is on) |
 | `dil/<code>.json` | translations of this plugin's strings |
 | `tema.json`, `temalar/*.json`, `yazi/*.ttf` | theme overrides, Pomotroid-format themes, fonts |
 
@@ -51,6 +52,8 @@ load it. Only `eklenti.json` is required. You never need to edit the core or ano
   `hwmon` sensor, file or USB id is missing; `algila` pre-selects it only when detected.
 - `gerekir`: `["<plugin>"]` if you import another plugin's code; without it the plugin is not loaded.
 - `yalniz_bilgisayar`: only on desktops (`KM_CIHAZ=pc`).
+- `deneysel`: `true` loads the plugin only in developer mode (Settings › System) and lists it on the Developer page.
+  `python3 km.py deneme eklenti` opens that mode with empty, temporary data.
 
 ### servis.py
 
@@ -60,27 +63,27 @@ import datetime
 from cekirdek import dil
 
 ARALIK = 60            # seconds between guncelle() calls; pick the slowest rate the data needs
-KALICI = ("bugun",)    # state fields kept across service restarts
+KALICI = ("gun", "bugun")  # state fields kept across service restarts
 
 
 def guncelle(ctx):
-    """Return the plugin's state (a JSON-able dict). Only changed keys are sent to the window."""
-    d = ctx.durum
+    """Return the plugin's WHOLE state (a JSON-able dict): it replaces the old one, missing keys are lost."""
     gun = datetime.date.today().isoformat()
-    if d.get("gun") != gun:
+    if ctx.durum.get("gun") != gun:
         return {"gun": gun, "bugun": 0}
-    return {}
+    return ctx.durum                                  # nothing changed
 
 
 def komut(ctx, c, a=None):
-    """Handle a command from the window: km.komut("su", "ic")."""
+    """Handle a command from the window: km.komut("su", "ic"). Returns the whole state too."""
+    d = guncelle(ctx)                                 # starts a new day if needed
     if c == "ic":
-        n = ctx.durum.get("bugun", 0) + 1
+        n = d["bugun"] + 1
         ctx.olay("ic", {"n": n})                      # append to the event log
         if n == ctx.ayar("hedef"):
-            return {"bugun": n, "mesaj": dil.t("Bugünkü hedefe ulaştın")}
-        return {"bugun": n}
-    return {}
+            return {"gun": d["gun"], "bugun": n, "mesaj": dil.t("Bugünkü hedefe ulaştın")}
+        return {"gun": d["gun"], "bugun": n}
+    return d
 ```
 
 `ctx`: `ctx.ayar(key)`, `ctx.durum`, `ctx.olay(type, data)`, `ctx.olaylar(days)` (own history),
@@ -88,8 +91,8 @@ def komut(ctx, c, a=None):
 An exception does not crash the service: the state gets `{"hata": ...}` until the next successful call.
 `guncelle` and `komut` of one plugin never run at the same time.
 
-Performance: the service wakes each plugin every `ARALIK` seconds. Use a large value, return `{}` when nothing
-changed, cache network results, and for live data prefer a blocking reader thread (`dbus-monitor`, `pactl subscribe`)
+Performance: the service wakes each plugin every `ARALIK` seconds. Use a large value, return `ctx.durum` when
+nothing changed (never `{}`: the returned dict replaces the whole state), cache network results, and for live data prefer a blocking reader thread (`dbus-monitor`, `pactl subscribe`)
 that updates state on events. With `KM_KURU=1` (tests) never run real commands or hit the network: return fake data.
 
 ### A Home block (`yuva/genel/Su.qml`)

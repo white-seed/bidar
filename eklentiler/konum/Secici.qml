@@ -63,7 +63,7 @@ ColumnLayout {
         visible: s.elle; Layout.fillWidth: true; spacing: 8
         Repeater {
             id: alanlar
-            model: [["Ad", 2], ["Enlem", 1], ["Boylam", 1]]
+            model: [[_t("Ad"), 2], [_t("Enlem"), 1], [_t("Boylam"), 1]]
             TextField {
                 Layout.fillWidth: true; Layout.preferredWidth: modelData[1]; placeholderText: modelData[0]
                 color: km.tema.yazi; placeholderTextColor: km.tema.soluk

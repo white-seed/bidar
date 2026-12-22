@@ -11,6 +11,15 @@ Item {
     readonly property color renk: km.tema[p.faz]
     property bool kompakt: false
     implicitWidth: 300; implicitHeight: kompakt ? 326 : 420
+    Rectangle {
+        id: buyut; objectName: "miniBuyut"
+        width: 32; height: 32; radius: 10; x: 6; y: 2; z: 1; color: bf.containsMouse ? km.tema.panel2 : "transparent"
+        Accessible.role: Accessible.Button; Accessible.name: _t("Büyüt")
+        Ikon { anchors.centerIn: parent; boyut: 18; renk: bf.containsMouse ? km.tema.yazi : km.tema.soluk; yol: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" }
+        MouseArea { id: bf; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { km.bolumIste("pomodoro", "odak"); m.Window.window.close() } }
+        ToolTip.visible: bf.containsMouse; ToolTip.delay: 600; ToolTip.text: _t("Büyüt")
+    }
     Halka {
         id: halka
         width: 210; height: 210; y: 20; anchors.horizontalCenter: parent.horizontalCenter

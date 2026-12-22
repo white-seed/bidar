@@ -27,7 +27,7 @@ Kart {
     }
     function der(x) { return H.der(x) }
     vurgu: km.tema.serin; ton: 0.20; zemin2: karis(km.tema.serin, 0.02)  // kimlik: gökyüzü geçişi, ince büyük derece
-    baslik: yan || uzun ? _t("Hava · ") + (h.konum || "–") : _t("Hava"); hap: _t("aç ›"); hedef: "hava"
+    baslik: yan || uzun ? _t("Hava · {konum}").replace("{konum}", () => h.konum || "–") : _t("Hava"); hap: _t("aç ›"); hedef: "hava"
     component Ayrinti: Label { color: km.tema.soluk; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
     Item {
         id: ic
@@ -44,7 +44,7 @@ Kart {
                 }
                 Ayrinti { text: h.durum || (h.yok ? _t("Konum seçilmedi") : _t("Veri yok")) }
                 Ayrinti { visible: k.yan || k.uzun
-                          text: [_t("his {n}").replace("{n}", k.der(h.his)), h.nem != null ? _t("nem %") + h.nem : "", h.yagis != null ? _t("yağış {n} mm").replace("{n}", h.yagis) : ""]
+                          text: [_t("his {n}").replace("{n}", k.der(h.his)), h.nem != null ? _t("nem %{n}").replace("{n}", h.nem) : "", h.yagis != null ? _t("yağış {n} mm").replace("{n}", h.yagis) : ""]
                                 .filter(x => x).join(" · ") }
                 RowLayout {
                     visible: h.ruzgar != null && !(!k.uzun && k.haplar.length > 0); spacing: 6; Layout.fillWidth: true

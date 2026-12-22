@@ -16,6 +16,7 @@ from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[1]
 KAYNAK = "tr"  # language of the source strings
+SAHTE = "qa"  # pseudo-locale made by `arac/ceviri.py sahte` (git-ignored files); listed only for developers
 _s = {}  # active dictionary (service side)
 
 
@@ -34,7 +35,10 @@ def tahmini_ulke():
 def diller():
     """Available languages: [{"kod", "ad"}], the source language first."""
     out = [{"kod": KAYNAK, "ad": "Türkçe"}]
+    sahte = os.environ.get("KM_SAHTE_DIL") or os.environ.get("KM_GELISTIRICI")
     for f in sorted((KOK / "arayuz" / "dil").glob("*.json")):
+        if f.stem == SAHTE and not sahte:
+            continue
         try:
             out.append({"kod": f.stem, "ad": json.loads(f.read_text()).get("@ad", f.stem)})
         except (OSError, ValueError) as e:
@@ -96,13 +100,15 @@ def t(metin, bag=None):
 
 def yerel(kod):
     """Qt/ICU locale name for dates and upper-casing."""
-    return {"tr": "tr_TR", "en": "en_US"}.get(kod, kod)
+    return {"tr": "tr_TR", "en": "en_US", SAHTE: "en_US"}.get(kod, kod)
 
 
 def kur(motor, s, kod=KAYNAK):
-    """Puts `_t(text)` and `_dil` (language code, for grammar that differs by language) on the JS engine's global object.
+    """Puts `_t(text)`, `_dil` (language code, for grammar that differs by language) and `_yerel` (Qt locale name, for
+    `Qt.locale(_yerel)` in `.pragma library` scripts that cannot see `km.yerel`) on the JS engine's global object.
     Call before loading any QML into `motor`."""
     motor.globalObject().setProperty("_dil", kod)
+    motor.globalObject().setProperty("_yerel", yerel(kod))
     if s:
         f = motor.evaluate("(function (M) { return function (s, c) {"
                            " if (c) { const y = M[c + '|' + s]; if (y !== undefined) return y }"

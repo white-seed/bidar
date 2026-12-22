@@ -17,7 +17,9 @@ Kart {
     // Genel'de sığan konu sayısı (satır ~35 px); tek sütunda altta en az 110 px grafik kalır
     readonly property int sigan: !genelde ? 99 : Math.max(0, Math.floor((ic.height - (yan ? 0 : 110)) / 35))
     vurgu: km.tema.odak; ton: 0.08  // kimlik: Pomodoro'nun kırmızısı, daha sakin
-    baslik: _t("Bu hafta"); hap: _t("{n} tur").replace("{n}", ist.konular.reduce((a, x) => a + x.tur, 0))
+    readonly property int turSay: ist.konular.reduce((a, x) => a + x.tur, 0)
+    baslik: _t("Bu hafta")
+    hap: (turSay === 1 ? _t("{n} tur", "tekil") : _t("{n} tur")).replace("{n}", turSay)
     Item {
         id: ic  // kalanı doldurma yalnız Genel hücresinde; bölüm sayfasında kart içerik kadar (yüksekliğe bağlanınca arka planda yüklemede polish döngüsü)
         Layout.fillWidth: true; Layout.preferredHeight: k.doldur && k.genelde ? Math.max(duzen.implicitHeight, k.height - 32 - y) : duzen.implicitHeight
@@ -33,7 +35,7 @@ Kart {
                         Layout.fillWidth: true; spacing: 4
                         RowLayout {
                             Label { text: modelData.ad; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Label { text: _t("{n} tur · {s} sa").replace("{n}", modelData.tur).replace("{s}", modelData.saat); color: km.tema.soluk; font { family: km.tema.mono; pixelSize: 12 } }
+                            Label { text: (modelData.tur === 1 ? _t("{n} tur · {s} sa", "tekil") : _t("{n} tur · {s} sa")).replace("{n}", modelData.tur).replace("{s}", modelData.saat); color: km.tema.soluk; font { family: km.tema.mono; pixelSize: 12 } }
                         }
                         Rectangle {
                             Layout.fillWidth: true; height: 6; radius: 3; color: km.tema.bg; border.color: km.tema.cizgi

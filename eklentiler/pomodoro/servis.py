@@ -108,7 +108,7 @@ def gecis(ctx, d, oto=True):
     return baslat(ctx, s, s["sonraki"]) if oto and ctx.ayar(ayar) else s
 
 
-FAZ_AD = {"odak": "Odak", "kisa": "Kısa mola", "uzun": "Uzun mola"}
+FAZ_AD = {"odak": "Odak", "kisa": "Kısa mola", "uzun": "Uzun mola"}  # ceviri: dinamik (dil.t)
 SES = ("/usr/share/sounds/ocean/stereo/", "/usr/share/sounds/freedesktop/stereo/")
 _b = {"w": None, "id": None, "p": None}  # w: uyarılan fazın bitişi, id: bildirim kimliği, p: düğme bekleyen notify-send
 _eylem, _ses = queue.SimpleQueue(), []  # bildirimdeki düğmeden gelen komutlar; çalan ses süreçleri
@@ -323,7 +323,7 @@ def uygula(ctx, d, c, a=None):
     if c == "rahatsiz":  # a: True aç, False kapat (elle; odaktaki kendiliğinden engeli de bu faz için kapatır)
         return {**d, "rd_elle": True if a else False if d.get("faz") == "odak" and d.get("bitis") else None}
     if c == "konu":
-        return {**d, "konu": a} if a in ctx.ayar("konular") else d
+        return {**d, "konu": a.strip()[:80]} if isinstance(a, str) and a.strip() else d  # Çetele'nin kendi konusu da olur
     if c == "durdur":  # duraklat: kalan süre durur, "baslat" kaldığı yerden sürdürür
         return {k: v for k, v in d.items() if k != "bitis"} | {"duraklat": True} if d.get("bitis") else d
     if c == "baslat" and d.get("duraklat"):

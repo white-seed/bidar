@@ -53,6 +53,16 @@ def zaman(v, g, sn):
     return datetime.fromisoformat(v.replace(" ", "T")).timestamp()
 
 
+def bitis(bit, g, sn, b):
+    """zaman(bit); başlangıç gün sınırından önce, bitiş sonraysa (03:30-04:30, sınır 04:00) aynı gecenin devamıdır."""
+    e = zaman(bit, g, sn)
+    if e <= b and len(str(bit).strip()) <= 5:
+        dk = lambda t: datetime.fromtimestamp(t).hour * 60 + datetime.fromtimestamp(t).minute
+        if dk(b) < sn <= dk(e):
+            e += 86400
+    return e
+
+
 def iso(t):
     return datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
 
@@ -75,12 +85,15 @@ def kayitlar():
     ham haliyle tutulur, dosya yeniden yazılınca sonda korunur (elle düzenleme kaybolmaz)."""
     if (i := imza(KAYIT)) != _v["imza"]:
         out, ham = [], []
-        for satir in (KAYIT.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if i else []):
+        for n, satir in enumerate(KAYIT.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if i else []):
             try:
                 k = json.loads(satir)
                 k["b"], k["e"] = datetime.fromisoformat(k["bas"]).timestamp(), datetime.fromisoformat(k["bit"]).timestamp()
                 if not k["e"] > k["b"]:
                     raise ValueError("ters aralık")
+                if not isinstance(k.get("konu"), str) or not k["konu"]:
+                    raise ValueError("konu yok")
+                k["id"] = str(k.get("id") or uuid.uuid5(uuid.NAMESPACE_OID, f"{n}:{satir.encode('utf-8', 'replace')}").hex[:8])
                 out.append(k)
             except (ValueError, KeyError, TypeError, AttributeError):
                 if satir.strip():
@@ -121,14 +134,19 @@ def planlar():
     if (i := imza(PLAN)) != _v["pimza"]:
         try:
             p = json.loads(PLAN.read_text(encoding="utf-8")).get("bloklar", []) if i else []
+            bozuk = not isinstance(p, list)
         except (OSError, ValueError, AttributeError):
-            p = []
-        _v.update(pimza=i, plan=[b for b in p if isinstance(b, dict) and b.get("bas") and b.get("bit")])
+            bozuk = True
+        p = [] if bozuk else p
+        _v.update(pimza=i, pbozuk=bozuk, plan=[b for b in p if isinstance(b, dict) and b.get("bas") and b.get("bit")])
     return _v["plan"]
 
 
 def plan_yaz(p):
     KLASOR.mkdir(parents=True, exist_ok=True)
+    planlar()
+    if _v.get("pbozuk"):  # elle düzenlenirken bozulmuş plan silinmesin: kenara alınır
+        PLAN.replace(PLAN.with_name(f"plan-bozuk-{int(time.time())}.json"))
     tmp = PLAN.with_suffix(".tmp")
     tmp.write_text(json.dumps({"bloklar": p}, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(PLAN)
@@ -586,7 +604,7 @@ def disa_aktar(bicim, sn):
             if k.get("tur", "calisma") == "calisma":
                 g = gun.setdefault(gun_of(k["b"], sn).isoformat(), {})
                 g[k["konu"]] = g.get(k["konu"], 0) + (k["e"] - k["b"]) / 60
-        satirlar = ["# Çetele", "", "| Gün | Konu | Dakika |", "|---|---|---|"]
+        satirlar = ["# " + dil.t("Çetele"), "", "| {} | {} | {} |".format(dil.t("Gün"), dil.t("Konu"), dil.t("Dakika")), "|---|---|---|"]
         satirlar += [f"| {g} | {a} | {round(v)} |" for g in sorted(gun) for a, v in sorted(gun[g].items())]
         ad.with_suffix(".md").write_text("\n".join(satirlar) + "\n", encoding="utf-8")
         out.append(str(ad.with_suffix(".md")))
@@ -604,7 +622,7 @@ def komut(ctx, c, a=None):
     cevap = None
     konular = [k.get("ad") for k in ctx.ayar("konular") or [] if isinstance(k, dict)]
     if c == "baslat":
-        konu = a.get("konu") or a.get("ad") or (d.get("duraklat") or {}).get("konu") or d.get("son") or (konular or [dil.t("Genel")])[0]
+        konu = a.get("konu") or a.get("ad") or (d.get("duraklat") or {}).get("konu") or d.get("son") or (konular or [dil.t("Genel", "konu")])[0]
         d = baslat(ctx, d, str(konu), sim)
     elif c == "durdur":
         d = durdur(say(d, False, sim) if (d.get("bosta") or {}).get("d") else d, sim)
@@ -630,14 +648,16 @@ def komut(ctx, c, a=None):
     elif c == "gorunum":  # istatistikte gösterilen dönem (hafta/ay ‹ ›): o dönemin bir günü
         d["ref"] = gun.isoformat() if gun != bugun else None
     elif c == "kayit_ekle":
-        k = aralik_kontrol(yeni(str(a.get("konu") or ""), zaman(a["bas"], gun, sn), zaman(a["bit"], gun, sn), a.get("tur", "calisma"), "elle",
+        b = zaman(a["bas"], gun, sn)
+        k = aralik_kontrol(yeni(str(a.get("konu") or ""), b, bitis(a["bit"], gun, sn, b), a.get("tur", "calisma"), "elle",
                                 **({"neden": a["neden"]} if a.get("neden") else {})), sim)
         degistir(kayitlar(), ekle_=[k])
         cevap = {"id": k["id"]}
     elif c == "kayit_duzenle":
         e = bul(a["id"])
         g = gun_of(e["b"], sn)
-        b, s = zaman(a["bas"], g, sn) if "bas" in a else e["b"], zaman(a["bit"], g, sn) if "bit" in a else e["e"]
+        b = zaman(a["bas"], g, sn) if "bas" in a else e["b"]
+        s = bitis(a["bit"], g, sn, b) if "bit" in a else e["e"]
         k = aralik_kontrol({**e, "konu": str(a.get("konu") or e["konu"]), "bas": iso(b), "bit": iso(s), "b": b, "e": s}, sim)
         degistir(kayitlar(), ekle_=[k])
     elif c == "kayit_bol":
@@ -688,6 +708,7 @@ def komut(ctx, c, a=None):
         if ye and es != ye:
             plan_yaz([{**p, "konu": ye} if p.get("konu") == es else p for p in planlar()])
             d = {**d, "son": ye if d.get("son") == es else d.get("son"),
+                 "duraklat": {**d["duraklat"], "konu": ye} if (d.get("duraklat") or {}).get("konu") == es else d.get("duraklat"),
                  "calisan": {**d["calisan"], "konu": ye} if (d.get("calisan") or {}).get("konu") == es else d.get("calisan")}
     elif c == "durum":
         cevap = {k: d.get(k) for k in ("calisan", "duraklat", "bosta", "izinsiz", "son")}

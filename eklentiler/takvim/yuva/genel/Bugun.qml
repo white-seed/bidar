@@ -34,7 +34,7 @@ Kart {
         Repeater {
             model: ls.n  // sayı değişmedikçe satırlar yeniden kurulmaz
             RowLayout {
-                readonly property var m: ls.liste[ls.bas + index]
+                readonly property var m: ls.liste[ls.bas + index] || { ad: "", bas: "", bit: "", tur: "" }  // liste kısalırken bir an boş kalır
                 Layout.fillWidth: true; Layout.preferredHeight: ls.rh; spacing: ls.genis ? 10 : 8; opacity: m.bitti ? 0.45 : 1
                 Rectangle { width: 3; radius: 2; Layout.preferredHeight: Math.min(parent.height - 6, 26); color: G.renk(m.tk, km.ayar["takvim.renkler"]) }
                 Label { text: ls.genis ? m.bas + "–" + m.bit : m.bas; color: km.tema.soluk; Layout.preferredWidth: ls.genis ? 92 : 40
@@ -68,7 +68,7 @@ Kart {
                         color: km.tema.soluk; font { pixelSize: 11; weight: Font.Bold; letterSpacing: 1 } }
                 Lst { visible: k.uzun && !k.yan; liste: k.yb; bos: _t("Yarın blok yok") }
                 Label { visible: k.uzun && !!k.hafta; text: k.hafta; color: km.tema.soluk; Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 12 }
-                Label { visible: k.uzun && k.tumGun.length > 0; text: _t("Tüm gün: ") + k.tumGun.join(", "); color: km.tema.soluk
+                Label { visible: k.uzun && k.tumGun.length > 0; text: _t("Tüm gün: {liste}").replace("{liste}", () => k.tumGun.join(", ")); color: km.tema.soluk
                         Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 12 }
                 RowLayout {
                     Layout.fillWidth: true; visible: k.uzun && !w.duzen

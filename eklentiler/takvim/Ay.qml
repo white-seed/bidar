@@ -18,7 +18,7 @@ ColumnLayout {
     Row {
         Layout.fillWidth: true
         Repeater {
-            model: G.GUNAD
+            model: G.GUNSIRA
             Label { width: a.width / 7; padding: 8; leftPadding: 10; text: modelData.toLocaleUpperCase(Qt.locale(km.yerel)); color: km.tema.soluk
                     font { pixelSize: 12; weight: Font.Bold } }
         }

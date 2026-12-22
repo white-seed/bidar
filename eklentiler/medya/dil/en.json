@@ -2,5 +2,8 @@
  "Medya": "Media",
  "Çalan şarkı ve ses düzeyi; oynat/duraklat üst çubukta.": "Now-playing song and volume; play/pause is in the top bar.",
  "Çalan": "Now playing",
- "Çalan bir şey yok": "Nothing playing"
+ "Çalan bir şey yok": "Nothing playing",
+ "Ses düzeyi": "Volume",
+ "Devam": "Resume",
+ "Duraklat": "Pause"
 }

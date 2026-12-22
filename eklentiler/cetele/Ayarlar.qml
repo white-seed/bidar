@@ -15,8 +15,8 @@ ColumnLayout {
     property real aktarT: 0  // dışa aktarma isteğinin zamanı; cevap gelince yollar gösterilir
     property var silinen: null  // geri alınabilir son silinen konu: {k, i}
     readonly property var cevap: d.cevap || {}
-    readonly property string cikti: !aktarT ? "" : cevap.komut === "disa_aktar" && cevap.t >= aktarT ? _t("Yazıldı: ") + ((cevap.sonuc || {}).dosyalar || []).join(", ")
-                                    : d.hata ? _t("Yazılamadı: ") + d.hata : _t("Yazılıyor…")
+    readonly property string cikti: !aktarT ? "" : cevap.komut === "disa_aktar" && cevap.t >= aktarT ? _t("Yazıldı: {dosyalar}").replace("{dosyalar}", () => ((cevap.sonuc || {}).dosyalar || []).join(", "))
+                                    : d.hata ? _t("Yazılamadı: {hata}").replace("{hata}", () => d.hata) : _t("Yazılıyor…")
     spacing: 12
     function konuYaz(l) { km.ayarla("cetele.konular", l.map(k => ({ ad: k.ad, renk: k.renk, hedef: k.hedef }))) }
     function deger(k, v) {  // serbest değer + sık kullanılan sayacı
@@ -109,7 +109,7 @@ ColumnLayout {
         }
         AyarSatiri {
             goster: !!km.ayar["cetele.izin"] && a.d.izin !== "yok"; baslik: _t("İzin listesi"); alta: true
-            aciklama: a.d.izin === "kuru" ? _t("Deneme kipi: pencere okunmuyor.") : a.d.pencere ? _t("Şu an: ") + a.d.pencere : _t("Uygulama sınıfı (ör. okular). Görülen pencereler + ile eklenir.")
+            aciklama: a.d.izin === "kuru" ? _t("Deneme kipi: pencere okunmuyor.") : a.d.pencere ? _t("Şu an: {pencere}").replace("{pencere}", () => a.d.pencere) : _t("Uygulama sınıfı (ör. okular). Görülen pencereler + ile eklenir.")
             Flow {
                 Layout.fillWidth: true; spacing: 6
                 Repeater { model: km.ayar["cetele.izinli"] || []

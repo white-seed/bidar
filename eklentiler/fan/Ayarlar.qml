@@ -14,7 +14,7 @@ ColumnLayout {
     readonly property string denetim: (km.durum.fan || {}).denetim || ""
     readonly property bool yok: denetim === "desteklenmiyor"  // fan yazılamayan cihaz: izin yalnız profil için
     readonly property bool izinYok: denetim === "yetki yok" || yok && (km.durum.fan || {}).yazilabilir === false && ((km.durum.fan || {}).secenekler || []).length > 0
-    readonly property string komut: _t("sudo sh '") + km.kok + "/kurulum/yetki-kur.sh'"
+    readonly property string komut: "sudo sh '" + km.kok + "/kurulum/yetki-kur.sh'"
     readonly property var seriler: km.ayar["fan.grafik"] || []
     spacing: 12
 
@@ -43,7 +43,7 @@ ColumnLayout {
         goster: a.bu("uyarilar"); baslik: _t("Bilgisayar"); gelismisBaslik: _t("Gelişmiş: eşik değeri")
         AyarSatiri {
             baslik: _t("Aşırı ısınma koruması")
-            aciklama: _t("Isı ") + a.esik + _t(" °C'yi geçince fanlar her modda tam hıza çıkar. Fan modunu Fan sayfasından seçersin.")
+            aciklama: _t("Isı {n} °C'yi geçince fanlar her modda tam hıza çıkar. Fan modunu Fan sayfasından seçersin.").replace("{n}", a.esik)
             Seg { secenekler: [[80, _t("Erken (80°)")], [85, _t("Dengeli (85°)")], [90, _t("Geç (90°)")]]; secili: a.esik
                   onSecildi: v => km.ayarla("fan.guvenlik", v) }
         }
@@ -56,7 +56,7 @@ ColumnLayout {
         goster: a.bu("sistem"); baslik: _t("Fan")
         AyarSatiri {
             baslik: a.yok ? _t("Profil izni") : a.denetim === "yetki yok" ? _t("Fanlara yazma izni yok") : _t("Fan izni")
-            aciklama: a.yok ? (a.izinYok ? _t("Performans profili için bir kez terminalde çalıştır:") : _t("Bu cihazda fan hızı değiştirilemiyor; yalnız izleniyor."))
+            aciklama: a.yok ? (a.izinYok ? _t("Performans profili için bir kez terminalde çalıştır:") : (km.durum.fan || {}).neden || _t("Bu cihazda fan hızı değiştirilemiyor; yalnız izleniyor."))
                     : a.denetim === "yetki yok" ? _t("Fan eğrisi ve performans profili için bir kez terminalde çalıştır:")
                     : a.denetim === "kuru" ? _t("Deneme kipinde: donanıma yazılmıyor.") : _t("Kurulu; fanlar ve performans profili değiştirilebilir.")
             Hap { visible: !a.izinYok; text: a.yok ? _t("izleme") : a.denetim === "kuru" ? _t("deneme", "fan") : _t("tamam", "fan"); renk: a.denetim === "kuru" || a.yok ? km.tema.uyari : km.tema.iyi }

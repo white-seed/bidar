@@ -30,7 +30,7 @@ Kart {
     }
     vurgu: km.tema.sicak; ton: 0.06  // kimlik: turuncu işaret kutuları, kâğıt gibi sade zemin
     readonly property color isaret: kimlik ? km.tema.sicak : km.tema.serin
-    baslik: _t("Yapılacaklar"); hap: liste.filter(x => !x.bitti).length + _t(" açık")
+    baslik: _t("Yapılacaklar"); hap: _t("{n} açık").replace("{n}", liste.filter(x => !x.bitti).length)
     TextField { id: girdi; visible: k.orta; Layout.fillWidth: true; placeholderText: _t("Madde ekle…"); placeholderTextColor: km.tema.soluk; color: km.tema.yazi; font.pixelSize: 13
                background: Rectangle { radius: 8; color: km.tema.panel2; border.color: km.tema.cizgi } onAccepted: k.ekle() }
     RowLayout {

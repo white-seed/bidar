@@ -9,5 +9,5 @@
  "Sık açtığın adresler ve komutlar tek tıkla.": "Your frequent addresses and commands in one click.",
  "kısayol bulunamadı": "shortcut not found",
  "Henüz kısayol yok. Ayarlar › Bölümler › Kısayollar'dan adres ya da komut ekle.": "No shortcuts yet. Add an address or command in Settings › Sections › Shortcuts.",
- "Kısayol açılamadı: {e}": "Could not open shortcut: {e}"
+ "Kısayol açılamadı: {e}": "Couldn't open shortcut: {e}"
 }

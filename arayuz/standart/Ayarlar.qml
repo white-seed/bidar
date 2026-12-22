@@ -12,6 +12,7 @@ Item {
     id: a
     objectName: "ayarlar"
     readonly property bool dar: width < 700
+    onDarChanged: Qt.callLater(menuyuKaydir)
     readonly property var sayfalar: [
         { ad: "gorunum", baslik: _t("Görünüm"), alt: _t("Değişiklik anında uygulanır."),
           ikon: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM12 3v18M12 7h4.5M12 11h6M12 15h5.5" },
@@ -52,7 +53,7 @@ Item {
     // açık sayfada eşleşme yoksa ilk eşleşen sayfaya geçilir.
     property string ara: ""
     property var eslesme: ({})
-    function kucuk(t) { return String(t).replace(/İ/g, "i").replace(/I/g, _t("ı")).toLowerCase().replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u") }
+    function kucuk(t) { return String(t).replace(/İ/g, "i").replace(/I/g, _dil === "tr" ? "ı" : "i").toLowerCase().replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u") }
     function yuru(o, f) { for (const c of o.children) { f(c); yuru(c, f) } }
     function aramaYap() {
         const q = kucuk(ara.trim()), say = {}
@@ -70,7 +71,8 @@ Item {
                     if (es) m++
                 })
                 if (q) yuru(g.gelismisKutu, r => { if (r.objectName === "ayarSatiri" && !r.aramaGizli) gm++ })
-                if (gm && !grupta) g.gelismisAcik = true
+                if (gm && !grupta && !g.gelismisAcik) g.gelismisAcik = g.aramaActi = true
+                if (!q && g.aramaActi) g.gelismisAcik = g.aramaActi = false  // arama temizlendi: aramanın açtığı grup kapanır
                 g.aramaGizli = q !== "" && !grupta && m === 0
                 n += q ? m + (grupta ? 1 : 0) : 1
             })
@@ -111,10 +113,13 @@ Item {
         opacity: a.ara.trim() !== "" && !a.eslesme[p.ad] ? 0.4 : 1
         RowLayout {
             id: sira; anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } spacing: 10
+            width: Math.min(implicitWidth, md.width - 20)  // dar sol listede uzun başlık (çeviride) kısalır
             Ikon { yol: md.p.ikon; boyut: 18; renk: md.vurgu ? km.tema.yazi : km.tema.soluk }
-            Label { text: md.p.baslik; color: md.vurgu ? km.tema.yazi : km.tema.soluk; font { pixelSize: 13; weight: Font.DemiBold } }
+            Label { id: mdAd; text: md.p.baslik; color: md.vurgu ? km.tema.yazi : km.tema.soluk; font { pixelSize: 13; weight: Font.DemiBold }
+                    Layout.fillWidth: true; elide: Text.ElideRight }
         }
-        MouseArea { id: fare; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: a.ac(md.p.ad) }
+        MouseArea { id: fare; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: a.ac(md.p.ad)
+                    ToolTip.visible: containsMouse && mdAd.truncated; ToolTip.text: md.p.baslik; ToolTip.delay: 500 }
     }
     // Bu sayfaya ayar veren eklentiler (eklenti.json "ayarSayfalari" sırasıyla); eklenti yoksa satırı da yok
     component Eklentiler: Repeater {
@@ -196,7 +201,7 @@ Item {
                         }
                         Label {
                             visible: a.ara.trim() !== "" && !a.eslesme[modelData.ad]
-                            text: _t("Bu sayfada “") + a.ara.trim() + _t("” ile eşleşen ayar yok."); color: km.tema.soluk; font.pixelSize: 13
+                            text: _t("Bu sayfada “{ara}” ile eşleşen ayar yok.").replace("{ara}", () => a.ara.trim()); color: km.tema.soluk; font.pixelSize: 13
                         }
                     }
                 }
@@ -245,8 +250,8 @@ Item {
                 }
                 AyarSatiri {
                     baslik: _t("Tema")
-                    aciklama: gv.kip === "sistem" ? _t("Masaüstüne uyar: koyu ") + gv.etiket("koyu") + _t(", açık ") + gv.etiket("acik") + "."
-                                                  : gv.etiket(gv.kip) + _t(". Türü değiştirmek için düğmeye yeniden bas.")
+                    aciklama: gv.kip === "sistem" ? _t("Masaüstüne uyar: koyu modda {koyu}, açık modda {acik}.").replace("{koyu}", () => gv.etiket("koyu")).replace("{acik}", () => gv.etiket("acik"))
+                                                  : _t("{tema}. Türü değiştirmek için düğmeye yeniden bas.").replace("{tema}", () => gv.etiket(gv.kip))
                     Seg {
                         id: kipSec
                         secenekler: [["sistem", _t("Sistem")], ["koyu", _t("Koyu")], ["acik", _t("Açık", "tema")], ["siyah", _t("OLED")]]
@@ -260,7 +265,7 @@ Item {
                             id: turler
                             property var aileler: []
                             parent: kipSec; y: kipSec.height + 6; x: kipSec.width - width
-                            width: 548; padding: 12
+                            width: Math.min(548, Overlay.overlay ? Overlay.overlay.width - 16 : 548); padding: 12; margins: 8; focus: true
                             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                             background: Rectangle { color: km.tema.panel; border.color: km.tema.cizgi; radius: 12 }
                             contentItem: Flickable {
@@ -287,7 +292,7 @@ Item {
                                         }
                                     }
                                     Label { width: parent.width; wrapMode: Text.Wrap; color: km.tema.soluk; font.pixelSize: 11
-                                            text: _t("Kendi temanı Pomotroid biçiminde ") + km.veri + _t("/temalar/ içine koy.") }
+                                            text: _t("Kendi temanı Pomotroid biçiminde {klasor} içine koy.").replace("{klasor}", () => km.veri + "/temalar/") }  // ceviri: yok (klasör yolu)
                                 }
                             }
                         }
@@ -305,12 +310,18 @@ Item {
                 AyarSatiri {
                     baslik: _t("Arayüz ölçeği (%)"); aciklama: _t("Pencere büyüdükçe arayüz kendiliğinden büyür; bu onun üstüne çarpan. Ctrl + büyütür, Ctrl − küçültür, Ctrl 0 sıfırlar.")
                     // Kaydırıcı değil basamak: ölçek değişince denetim imlecin altından kayar, kaydırıcıda sonraki tıklama başka değere düşüyordu.
-                    Seg { secenekler: [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5].map(x => [x.toFixed(1), String(Math.round(x * 100))])  // "%" başlıkta: 150% ölçekte dar pencerede satıra sığsın
-                          secili: (+km.ayar["genel.olcek"] || 1).toFixed(1); onSecildi: v => km.ayarla("genel.olcek", +v) }
+                    Seg { secenekler: [...new Set([80, 90, 100, 110, 120, 130, 140, 150, simdi])].sort((a, b) => a - b).map(x => [x, String(x)])  // "%" başlıkta: 150% ölçekte dar pencerede satıra sığsın
+                          readonly property int simdi: Math.round((+km.ayar["genel.olcek"] || 1) * 100)  // kurulumun önerdiği 125 gibi ara değer de listede görünür
+                          secili: simdi; onSecildi: v => km.ayarla("genel.olcek", v / 100) }
                 }
                 AyarSatiri {
                     baslik: _t("Hareket"); aciklama: _t("Bölüm geçişinde kısa kayma, yumuşak kaydırma, sonda esneme. Sistemde animasyonlar kapalıysa kapalı.")
                     acik: km.ayar["genel.animasyon"] !== false; onDegisti: v => km.ayarla("genel.animasyon", v)
+                }
+                AyarSatiri {
+                    goster: km.ayar["genel.animasyon"] !== false
+                    baslik: _t("Açılış ekranı"); aciklama: _t("Uygulama açılırken logo geçişi; tıklayınca ya da bir tuşa basınca geçilir.")
+                    acik: km.ayar["genel.acilis"] !== false; onDegisti: v => km.ayarla("genel.acilis", v)
                 }
             }
         }
@@ -335,6 +346,11 @@ Item {
                     AyarSatiri { baslik: modelData.baslik; acik: !a.gizli.includes(modelData.ad)
                                  onDegisti: v => a.listeDegis("genel.gizli", modelData.ad, !v) }
                 }
+            }
+            AyarGrubu {
+                baslik: _t("Dinamik ada")
+                AyarSatiri { baslik: _t("Süren işleri dinamik adada göster"); aciklama: _t("Pencerenin sağ altında: çalan parça, Çetele sayacı, uyanık kal. Pomodoro'nun adası bundan bağımsız, Esc ile açılır.")
+                             acik: km.ayar["genel.ada"] === true; onDegisti: v => km.ayarla("genel.ada", v) }
             }
             AyarGrubu {
                 baslik: _t("Üst çubuk")
@@ -393,8 +409,12 @@ Item {
                 baslik: _t("Başlangıç")
                 AyarSatiri { baslik: _t("Bilgisayar açılınca arka planda çalış"); aciklama: _t("Fan eğrisi, Pomodoro ve hatırlatmalar pencere kapalıyken de sürer.")
                              acik: !!km.ayar["genel.oturum"]; onDegisti: v => km.ayarla("genel.oturum", v) }
-                AyarSatiri { baslik: _t("Pencereyi kapatınca tepside kal"); aciklama: _t("Masaüstünde sistem tepsisi yoksa pencere kapanınca uygulama da kapanır.")
+                AyarSatiri { baslik: _t("Pencereyi kapatınca tepside kal"); objectName: "tepsideKal"
+                             readonly property bool hep: (km.ayar["genel.masaustu"] || []).length > 0 || Object.keys(km.ayar).some(k => k !== "genel.tepsi" && k.endsWith(".tepsi") && km.ayar[k] === true)
+                             aciklama: hep ? _t("Masaüstü bloğu ya da eklenti tepsi simgesi açıkken uygulama her durumda tepside kalır.") : _t("Masaüstünde sistem tepsisi yoksa pencere kapanınca uygulama da kapanır.")
                              acik: !!km.ayar["genel.tepsi"]; onDegisti: v => km.ayarla("genel.tepsi", v) }
+                AyarSatiri { goster: (km.ayar["genel.masaustu"] || []).length > 0; baslik: _t("Masaüstü blokları"); aciklama: _t("{n} blok masaüstünde").replace("{n}", (km.ayar["genel.masaustu"] || []).length)
+                             Dugme { kucuk: true; text: _t("Hepsini kaldır"); onClicked: km.ayarla("genel.masaustu", []) } }
             }
             AyarGrubu {
                 baslik: _t("Yedek")
@@ -402,7 +422,7 @@ Item {
                     id: yedek
                     property string son: ""
                     baslik: _t("Yedeği dışa aktar"); aciklama: son || _t("Ayarlar, durum ve kayıtlar ev klasörüne arşivlenir.")
-                    Dugme { kucuk: true; text: _t("Dışa aktar"); onClicked: yedek.son = (y => y ? _t("Kaydedildi: ") + y : _t("Yedek alınamadı"))(km.yedekAl()) }
+                    Dugme { kucuk: true; text: _t("Dışa aktar"); onClicked: yedek.son = (y => y ? _t("Kaydedildi: {yol}").replace("{yol}", () => y) : _t("Yedek alınamadı"))(km.yedekAl()) }
                 }
             }
             AyarGrubu {
@@ -413,6 +433,8 @@ Item {
                              Dugme { kucuk: true; text: _t("Bildir"); onClicked: Qt.openUrlExternally(km.depo + "/issues") } }
                 AyarSatiri { baslik: _t("Kurulum"); aciklama: _t("Bölümler, tema, konum, izinler ve arka plan seçimleri adım adım; mevcut ayarlar korunur.")
                              Dugme { kucuk: true; text: _t("Kurulumu yeniden çalıştır"); onClicked: km.kurulumuAc() } }
+                AyarSatiri { goster: !km.gelistirici; baslik: _t("Geliştirici kipi"); aciklama: _t("Deneysel özellikler ve eklenti yazma araçları. Değişince pencere yeniden açılır; veriler aynı kalır.")
+                             acik: !!km.ayar["genel.gelistirici"]; onDegisti: v => km.gelistiriciKipi(v) }
                 AyarSatiri { baslik: _t("Bu cihaz")
                              Label { text: km.cihaz.ad + " · " + km.cihaz.tur; color: km.tema.soluk; font { family: km.tema.mono; pixelSize: 12 } } }
             }

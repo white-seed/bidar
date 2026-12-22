@@ -3,8 +3,7 @@
  "Diyanet'in dini günler ve geceler listesi; yaklaşanlar Genel'de.": "Diyanet's list of religious days and nights; upcoming ones appear in Home.",
  "Diyanet verisine atıf yapan sitelerden derlendi; resmî kontrol: diyanet.gov.tr": "Compiled from sites citing Diyanet data; official check: diyanet.gov.tr",
  "bugün": "today",
- " gün": " days",
- "Kaynak: ": "Source: ",
+ "Kaynak: {kaynak}": "Source: {kaynak}",
  "Listede yaklaşan dini gün yok": "No upcoming religious days in the list",
  "Aşure günü": "Day of Ashura",
  "Berat Kandili": "Laylat al-Bara'at",
@@ -20,5 +19,7 @@
  "Regaib Kandili": "Laylat al-Raghaib",
  "Üç ayların başlangıcı": "Start of the three holy months",
  "Üç ayların başlangıcı · Regaib Kandili": "Start of the three holy months · Laylat al-Raghaib",
- "Liste {yil} sonuna kadar; güncelleme gerekir": "List only covers up to the end of {yil}; needs an update"
+ "Liste {yil} sonuna kadar; güncelleme gerekir": "List only covers up to the end of {yil}; needs an update",
+ "tekil|{n} gün": "{n} day",
+ "{n} gün": "{n} days"
 }

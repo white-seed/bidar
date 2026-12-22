@@ -21,7 +21,7 @@ Item {
     readonly property var taslak: pop.opened && m && m.yeni ? { gun: gun, b0: b0, b1: b1 } : null
     readonly property var turler: ["ders", "calisma", "sinav", "toplanti", "etkinlik", "kisisel"]
     function buyuk(s) { return s.charAt(0).toLocaleUpperCase(Qt.locale(km.yerel)) + s.slice(1) }
-    function gunAd(gs) { const t = G.tarih(gs); return t.getDate() + " " + G.AYAD[t.getMonth()] + " " + G.GUNAD[G.hg(t)] }
+    function gunAd(gs) { return G.tarihAd(G.tarih(gs)) }
     function ac(x, gs, oge) {
         m = x; gun = gs; b0 = x.b0; b1 = x.b1
         tur = x.yeni ? "calisma" : x.tk; haftalik = !x.yeni && x.ham.haftanin_gunu !== undefined

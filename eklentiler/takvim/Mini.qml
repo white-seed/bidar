@@ -25,7 +25,7 @@ Item {
             Layout.fillWidth: true; spacing: 6
             Label {
                 readonly property var d: G.tarih(m.gs)
-                text: (m.kayma === 0 ? _t("Bugün · ") : m.kayma === 1 ? _t("Yarın · ") : "") + d.getDate() + " " + G.AYAD[d.getMonth()] + " " + G.GUNAD[G.hg(d)]
+                text: (m.kayma === 0 ? _t("Bugün · ") : m.kayma === 1 ? _t("Yarın · ") : "") + G.tarihAd(d)
                 Layout.fillWidth: true; elide: Text.ElideRight; font { pixelSize: 15; weight: Font.Bold }
             }
             Repeater {

@@ -13,6 +13,7 @@ import bilesen
 ApplicationWindow {
     id: w
     objectName: "kurulum"
+    flags: Qt.Window | Qt.FramelessWindowHint
     visible: true; width: 1180; height: 820; minimumWidth: 520; minimumHeight: 560
     title: _t("Kurulum · ") + km.ad
     color: km.tema.bg
@@ -26,6 +27,7 @@ ApplicationWindow {
     property var sel: ilk ? kur.secim("sade") : kur.onceki.sel
     property bool yedekten: false
     property bool bitti: false
+    property bool logoGoruldu: false
     property bool listeAcik: !ilk
     property var gorulen: [adim]
     property var izin: ({})              // eklenti -> "ok" | "atla" | "bekle" | hata metni
@@ -33,6 +35,7 @@ ApplicationWindow {
     property bool tepsi: ilk ? kur.tepsiVar : kur.onceki.tepsi
     readonly property real olcek: olc.kullanici
     readonly property real etkin: olc.etkin
+    Cerceve { id: cerceve; pencere: w }
     Olcek { id: olc; tabanG: 1100; tabanY: 700 }  // ortak ölçek (bilesen/Olcek.qml): genel.olcek x pencere büyüklüğü, Ctrl +/−/0
     readonly property real gen: width / etkin   // ölçeklenmemiş genişlik
     readonly property bool dar: gen < 860
@@ -193,7 +196,7 @@ ApplicationWindow {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
                 RowLayout {  // başlık + çıkış (Hazır dışında her ekranda; Hazır'da "Başla")
                     visible: w.adim !== "hazir"
-                    Layout.fillWidth: true; Layout.margins: w.dar ? 16 : 28; Layout.topMargin: 18; Layout.bottomMargin: 10; spacing: 12
+                    Layout.fillWidth: true; Layout.margins: w.dar ? 16 : 28; Layout.topMargin: Math.max(18, (cerceve.boy + 2) / w.etkin); Layout.bottomMargin: 10; spacing: 12
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
                         Label { text: w.adim === "hosgeldin" ? _t("Kurulum") : w.adim === "hazir" ? "" : w.adlar[w.adim]; visible: text !== ""
@@ -251,7 +254,11 @@ ApplicationWindow {
         id: hosgeldin
         ColumnLayout {
             spacing: 14
-            Image { Layout.alignment: Qt.AlignHCenter; source: kur.simge; Layout.preferredWidth: 76; Layout.preferredHeight: 76; sourceSize: Qt.size(152, 152); smooth: true }
+            Logo {  // geçiş bir kez oynar, tıklayınca yeniden
+                id: logo; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 300; Layout.preferredHeight: 160
+                Component.onCompleted: if (!w.logoGoruldu) { w.logoGoruldu = true; oynat() }
+                TapHandler { onTapped: logo.oynat() }
+            }
             Label { Layout.alignment: Qt.AlignHCenter; text: _t("Hoş geldin"); color: km.tema.yazi; font { pixelSize: 28; weight: Font.Black } }
             Soluk { Layout.maximumWidth: 520; Layout.alignment: Qt.AlignHCenter; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 14
                     text: _t("Takvim, odak sayacı, hava ve bilgisayarının durumu tek pencerede. Kurulum bir dakika sürer.") }
@@ -279,7 +286,7 @@ ApplicationWindow {
                 Secim {
                     id: hizliTus; objectName: "hizli"
                     Layout.fillWidth: true; Layout.fillHeight: true; secili: true; baslik: _t("Hızlı kur"); rozet: _t("önerilen")
-                    aciklama: kur.secim("sade", kur.ulke).map(a => (kur.liste.find(e => e.ad === a) || { baslik: a }).baslik).join(", ") + _t(". Sistemin rengi.")
+                    aciklama: _t("{bolumler}. Sistemin rengi.").replace("{bolumler}", () => kur.secim("sade", kur.ulke).map(a => (kur.liste.find(e => e.ad === a) || { baslik: a }).baslik).join(", "))
                     onClicked: w.hizli()
                     Component.onCompleted: forceActiveFocus()
                 }
@@ -331,7 +338,7 @@ ApplicationWindow {
                         Layout.fillWidth: true; Layout.fillHeight: true; objectName: "bas_" + modelData.ad
                         secili: w.hazirMi === modelData.ad
                         baslik: modelData.baslik; aciklama: modelData.aciklama; rozet: modelData.ad === "sade" ? _t("önerilen") : ""
-                        not_: kur.secim(modelData.ad).length + _t(" bölüm")
+                        not_: (kur.secim(modelData.ad).length === 1 ? _t("{n} bölüm", "tekil") : _t("{n} bölüm")).replace("{n}", kur.secim(modelData.ad).length)
                         onClicked: w.sel = kur.secim(modelData.ad)
                     }
                 }
@@ -339,7 +346,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Bag { objectName: "tekTek"; text: (w.listeAcik ? "▾ " : "▸ ") + _t("Tek tek seç"); onClicked: w.listeAcik = !w.listeAcik }
-                Soluk { text: w.secili.length + _t(" bölüm açık") + (w.hazirMi ? "" : _t(" · özel seçim")) }
+                Soluk { text: (w.secili.length === 1 ? _t("{n} bölüm açık", "tekil") : _t("{n} bölüm açık")).replace("{n}", w.secili.length) + (w.hazirMi ? "" : _t(" · özel seçim")) }
             }
             GridLayout {
                 visible: w.listeAcik
@@ -347,7 +354,7 @@ ApplicationWindow {
                 Repeater { model: w.uyan; EklentiKarti { } }
             }
             Soluk { visible: w.listeAcik && kur.liste.some(e => e.eksik.length)
-                    text: _t("Bu bilgisayarda çalışmayanlar: ") + kur.liste.filter(e => e.eksik.length).map(e => e.baslik + " (" + e.eksik.join(", ") + ")").join(" · ") }
+                    text: _t("Bu bilgisayarda çalışmayanlar: {liste}").replace("{liste}", () => kur.liste.filter(e => e.eksik.length).map(e => e.baslik + " (" + e.eksik.join(", ") + ")").join(" · ")) }
         }
     }
     component EklentiKarti: Button {
@@ -439,7 +446,7 @@ ApplicationWindow {
                 Label { text: _t("Boyut"); color: km.tema.soluk; font { pixelSize: 12; weight: Font.Bold } }
                 Seg {
                     objectName: "olcek"
-                    secenekler: [0.9, 1.0, 1.1, 1.25, 1.5].map(x => [x, "%" + Math.round(x * 100) + (Math.abs(x - kur.onerilenOlcek) < 0.01 ? " ★" : "")])
+                    secenekler: [0.9, 1.0, 1.1, 1.25, 1.5].map(x => [x, (km.dil === "tr" ? "%" + Math.round(x * 100) : Math.round(x * 100) + "%") + (Math.abs(x - kur.onerilenOlcek) < 0.01 ? " ★" : "")])
                     secili: [0.9, 1.0, 1.1, 1.25, 1.5].find(x => Math.abs(x - w.olcek) < 0.01)
                     onSecildi: v => km.ayarla("genel.olcek", v)
                 }
@@ -456,7 +463,8 @@ ApplicationWindow {
             Layout.maximumWidth: 900
             Loader { Layout.fillWidth: true; active: !!kn.ek; source: active ? kn.ek.yol + "/Secici.qml" : ""
                      onLoaded: Qt.callLater(() => { const a = w.bul(item, "konumAra"); if (a) a.forceActiveFocus() }) }
-            Soluk { text: _t("Kullanan: ") + w.secili.filter(e => e.konum).map(e => e.baslik).join(", ") + (kur.yerelListe ? _t(". Liste uygulamayla gelir, aramak için ağ gerekmez.") : _t(". Arama için ağ gerekir (yalnız yazdığın metin gider).")) }
+            Soluk { text: (kur.yerelListe ? _t("Kullanan: {bolumler}. Liste uygulamayla gelir, aramak için ağ gerekmez.") : _t("Kullanan: {bolumler}. Arama için ağ gerekir (yalnız yazdığın metin gider)."))
+                                 .replace("{bolumler}", () => w.secili.filter(e => e.konum).map(e => e.baslik).join(", ")) }
         }
     }
     function bul(o, ad) {  // alt öğelerde objectName ile ara
@@ -477,7 +485,7 @@ ApplicationWindow {
                     required property var modelData
                     readonly property string d: w.izin[modelData.ad] || ""
                     Layout.maximumWidth: 960
-                    Label { text: iz.modelData.baslik + _t(" için yönetici izni"); color: km.tema.yazi; font { pixelSize: 15; weight: Font.Bold } }
+                    Label { text: _t("{ad} için yönetici izni").replace("{ad}", () => iz.modelData.baslik); color: km.tema.yazi; font { pixelSize: 15; weight: Font.Bold } }
                     Label { text: iz.modelData.yetkiMetni; color: km.tema.yazi; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pixelSize: 13 }
                     RowLayout {
                         spacing: 10
@@ -487,8 +495,8 @@ ApplicationWindow {
                               text: ({ ok: _t("✓ İzin verildi"), atla: _t("Şimdilik atlandı"), bekle: _t("Sistem parolanı soruyor…") })[iz.d] || iz.d }
                     }
                     Soluk { visible: iz.d === "atla"; text: iz.modelData.yetkiAtla }
-                    Soluk { text: _t("İzin ver'e basınca sistem parolanı sorar; onaylarsan yönetici olarak yalnız şu çalışır: ") + iz.modelData.yetkiKomut
-                                  + _t(". Geri almak: aynı betik, sonuna kaldir.") + (kur.kuru ? _t(" (KM_KURU: çağrılmaz)") : "") }
+                    Soluk { text: _t("İzin ver'e basınca sistem parolanı sorar; onaylarsan yönetici olarak yalnız şu çalışır: {komut}. Geri almak: aynı betik, sonuna kaldir.")
+                                  .replace("{komut}", () => iz.modelData.yetkiKomut) + (kur.kuru ? _t(" (KM_KURU: çağrılmaz)") : "") }
                 }
             }
             Repeater {
@@ -529,7 +537,7 @@ ApplicationWindow {
             Flow {
                 visible: !w.yedekten; Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 640; spacing: 6
                 Repeater {
-                    model: [w.secili.length + _t(" bölüm"), (km.ayar["genel.tema"] || "sistem") === "sistem" ? _t("renk: sistemi izler") : _t("tema: ") + (km.ayar[{ koyu: "genel.temaKoyu", acik: "genel.temaAcik", siyah: "genel.temaSiyah" }[km.ayar["genel.tema"]]] || ""),
+                    model: [(w.secili.length === 1 ? _t("{n} bölüm", "tekil") : _t("{n} bölüm")).replace("{n}", w.secili.length), (km.ayar["genel.tema"] || "sistem") === "sistem" ? _t("renk: sistemi izler") : _t("tema: {ad}").replace("{ad}", () => (km.temalar.find(t => t.ad === km.ayar[{ koyu: "genel.temaKoyu", acik: "genel.temaAcik", siyah: "genel.temaSiyah" }[km.ayar["genel.tema"]]]) || {}).etiket || ""),
                             w.konumVar ? km.ayar["genel.konum"] : w.secili.some(e => e.konum) ? _t("konum sonra") : "",
                             w.oturum ? _t("arka planda çalışır") : ""].filter(x => x)
                     Hap { text: modelData; renk: km.tema.serin }

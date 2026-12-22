@@ -8,5 +8,5 @@ PanelSatiri {
     sira: 30; goster: s.anahtar !== ""
     ikon: "M12 3c-3 3-5 5-5 9a5 5 0 0 0 10 0c0-4-2-6-5-9zM4 21h16"; renk: km.tema.uyari
     readonly property var hm: s.kalan.split(":").map(Number)
-    ad: s.ad; deger: hm[0] ? hm[0] + _t(" sa ") + hm[1] + _t(" dk") : Math.max(1, hm[1] + (hm[2] ? 1 : 0)) + _t(" dk")
+    ad: s.ad; deger: hm[0] ? _t("{s} sa {d} dk").replace("{s}", hm[0]).replace("{d}", hm[1]) : _t("{d} dk").replace("{d}", Math.max(1, hm[1] + (hm[2] ? 1 : 0)))
 }

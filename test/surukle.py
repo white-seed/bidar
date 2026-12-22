@@ -11,7 +11,6 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
-from PySide6.QtQuick import QQuickItem
 spec = importlib.util.spec_from_file_location("arayuz", f"{sys.argv[1]}/arayuz/standart/pencere.py"); P = importlib.util.module_from_spec(spec); spec.loader.exec_module(P)
 QQuickStyle.setStyle("Basic"); app = QApplication(sys.argv); m = QQmlApplicationEngine(); m.addImportPath(str(P.BURA))
 m.warnings.connect(lambda ws: [print("UYARI", x.toString()) for x in ws])
@@ -22,6 +21,10 @@ w.resize(*GENIS); OUT = sys.argv[2]; hata = []
 
 def hepsi(o):
     for c in o.childItems(): yield c; yield from hepsi(c)
+def kok():  # pencerenin en dış öğesi: açılır menüler Overlay'de, contentItem'in kardeşi
+    o = w.contentItem()
+    while o.parentItem(): o = o.parentItem()
+    return o
 def js(v): return v.toVariant() if isinstance(v, QJSValue) else v
 def g(): return next(x for x in hepsi(w.contentItem()) if x.property("hx") is not None and x.property("konum") is not None)
 def konum(): return [o and {a: int(o[a]) for a in "xywh"} for o in js(g().property("konum"))]
@@ -62,7 +65,7 @@ def surukle(p, dx, dy, ara=None):
     for i in range(1, 25): QTest.mouseMove(w, p + QPoint(dx * i // 24, dy * i // 24)); QTest.qWait(16)
     if ara: QTest.qWait(300); cek(ara)
     QTest.mouseRelease(w, Qt.LeftButton, Qt.NoModifier, p + QPoint(dx, dy))
-def menu_ogeleri(): return [x for x in w.findChildren(QQuickItem) if x.inherits("QQuickMenuItem") and x.isVisible() and x.height() > 0]
+def menu_ogeleri(): return [x for x in hepsi(kok()) if x.inherits("QQuickMenuItem") and x.isVisible() and x.height() > 0]
 def menu_sec(metin, bas=False):  # açık menüdeki öğeye gerçek tıklama (bas: metnin başı)
     o = [x for x in menu_ogeleri() if (x.property("text").startswith(metin) if bas else x.property("text") == metin) and x.property("enabled")]
     if not o:
@@ -163,7 +166,7 @@ def doldur():  # boş hücrelere + ile blok ekle; blok kalmazsa kalıp seçiciyl
 def dolu_ekle():
     if boslar(): return "tuval dolmadı, atlandı"
     QTest.mouseClick(w, Qt.RightButton, Qt.NoModifier, nokta(gorunen()[0], .5, .5)); QTest.qWait(400); cek("12-dolu-menu")
-    ek = next((x for x in w.findChildren(QQuickItem) if x.inherits("QQuickMenuItem") and x.property("text") == "Blok ekle"), None)
+    ek = next((x for x in hepsi(kok()) if x.inherits("QQuickMenuItem") and x.property("text") == "Blok ekle"), None)
     yok = [x for x in menu_ogeleri() if x.property("text").startswith("Yer yok")]
     print("   Blok ekle etkin:", ek and ek.property("enabled"), "| yer yok satırı:", bool(yok))
     ek and ek.property("enabled") and hata.append("dolu tuvalde Blok ekle açık")

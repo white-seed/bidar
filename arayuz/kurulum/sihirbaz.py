@@ -8,7 +8,7 @@ Standart arayüzün köprüsünü (Km) ve bileşenlerini kullanır: tema, ölçe
 Yeni kurulumda (ayar.json yok) servis başlamadan önce ayar.json'a konumsuz bir başlangıç yazılır: kimsenin kişisel
 varsayılanı (konum) yeni kullanıcıya gitmez, Hava ilk turda başka bir yerin havasını çekmez.
 """
-import os, socket, sys, tarfile
+import fcntl, os, socket, sys, tarfile, time
 from pathlib import Path
 from PySide6.QtCore import QObject, QProcess, Property, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon
@@ -16,7 +16,7 @@ from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtQml import QJSValue, QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
-from cekirdek.servis import AD, GENEL, KLASOR, KOK, SOKET, VERI, arayuz_dosyasi, ayar_oku, eklentiler, yaz_atomik
+from cekirdek.servis import AD, CALISMA, GENEL, KLASOR, KOK, SOKET, VERI, arayuz_dosyasi, ayar_oku, eklentiler, yaz_atomik
 from arayuz.standart.pencere import BURA as STANDART, Km
 from arayuz.standart.tepsi import UYGULAMA_SIMGE
 from arayuz.kurulum import katalog
@@ -45,7 +45,8 @@ class Kurulum(QObject):
 
     def __init__(self, km, ilk):
         super().__init__()
-        self.km, self.ilk, self._ek = km, ilk, eklentiler()
+        self.km, self.ilk = km, ilk
+        self._ek = {a: m for a, m in eklentiler().items() if not m.get("deneysel")}  # denemeler kurulumda sorulmaz
         self.m = katalog.makine()
         self._liste = katalog.liste(self._ek, self.m)
         self._yedekler = katalog.yedekler()
@@ -84,9 +85,7 @@ class Kurulum(QObject):
         """Kurulumun dili: ayarı yazar ve sihirbazı yeniden açar (ilk kurulum yarıda kaldığı için yine Hoş geldin'den başlar)."""
         if kod == self.km.dil:
             return
-        self.km.ayarla("genel.dil", kod)
-        self.km.s.flush(); self.km.s.waitForBytesWritten(1000)
-        QTimer.singleShot(150, lambda: os.execv(sys.executable, [sys.executable, str(KOK / "km.py"), "kur"]))
+        self.km.yazilinca("genel.dil", kod, lambda: os.execv(sys.executable, [sys.executable, str(KOK / "km.py"), "kur"]))
 
     @Slot(str)
     def ulkeSec(self, kod):
@@ -120,7 +119,7 @@ class Kurulum(QObject):
             return self.izinSonuc.emit(ad, False, str(h))
         if KURU:  # test: pkexec çalışmaz, yalnız yazılır
             print("KM_KURU: çalıştırılmadı:", " ".join(komut), file=sys.stderr)
-            return QTimer.singleShot(300, lambda: self.izinSonuc.emit(ad, True, dil.t("Kuru çalıştırma: ") + " ".join(komut)))
+            return QTimer.singleShot(300, lambda: self.izinSonuc.emit(ad, True, dil.t("Kuru çalıştırma: {komut}").format(komut=" ".join(komut))))
         p = QProcess(self)
         p.finished.connect(lambda kod, _: (self._yenile(), self.izinSonuc.emit(
             ad, kod == 0, "" if kod == 0 else dil.t("İzin verilmedi") if kod in (126, 127)
@@ -142,7 +141,17 @@ class Kurulum(QObject):
                 km._gonder(op="yeniden")
                 km.s.flush()
                 km.s.waitForDisconnected(5000)
-            n = katalog.geri_yukle(yol, VERI)
+            with open(CALISMA / f"{KLASOR}.lock", "w") as kilit:  # soket kapansa da servis kapanış işlerini sürdürür: kilidi bırakana dek bekle
+                son = time.monotonic() + 15
+                while True:
+                    try:
+                        fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        if time.monotonic() > son:
+                            raise OSError(dil.t("servis kapanmadı")) from None
+                        time.sleep(0.1)
+                n = katalog.geri_yukle(yol, VERI)
         except (OSError, ValueError, EOFError, tarfile.TarError) as e:
             return dil.t("Geri yüklenemedi: {}").format(e)
         finally:
@@ -153,6 +162,10 @@ class Kurulum(QObject):
     @Slot()
     def ac(self):
         """Seçili arayüzü aç (çalışıyorsa öne gelir): bu süreç yerini km.py'ye bırakır."""
+        son = time.monotonic() + 5
+        while self.km._bekleyen and time.monotonic() < son:  # servis henüz bağlı değilse son seçimler kaybolmasın
+            QGuiApplication.processEvents()
+            time.sleep(0.05)
         self.km.s.flush()
         self.km.s.waitForBytesWritten(1000)
         ar = self.km._ayar.get("genel.arayuz")

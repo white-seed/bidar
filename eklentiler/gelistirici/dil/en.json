@@ -1,0 +1,22 @@
+{
+ "Geliştirici": "Developer",
+ "Deneysel özellikler ve eklenti yazma araçları.": "Experimental features and plugin-writing tools.",
+ "Bu depoda Bîdâr için kod yazacaksın. Önce AGENTS.md, sonra docs/PLUGINS.md dosyasını baştan sona oku ve kurallarına uy. Ne istediğim net değilse kod yazmadan sor.": "You will write code for Bîdâr in this repository. First read AGENTS.md, then docs/PLUGINS.md, in full, and follow their rules. If my request is unclear, ask before writing code.",
+ "Yeni özelliği ayrı bir eklenti olarak yaz; çekirdeğe ve başka eklentilere dokunma. Yalnız kum havuzunda dene, gerçek verime dokunma.": "Build a new feature as a separate plugin; do not touch the core or other plugins. Test only in the sandbox and never touch my real data.",
+ "Bitince AGENTS.md'deki kontrolleri çalıştır. Neyi değiştirdiğini, hangi kontrolün geçtiğini ve neyi deneyemediğini yaz.": "When done, run the checks in AGENTS.md. Report what you changed, which checks passed and what you could not test.",
+ "İsteğim:": "My request:",
+ "Yapay zekâyla eklenti yaz": "Write a plugin with AI",
+ "Projenin klasörünü Claude Code gibi bir araçta aç, bu metni yapıştır ve sonuna isteğini yaz.": "Open the project folder in a tool such as Claude Code, paste this text and add your request at the end.",
+ "Kopyalandı": "Copied",
+ "Promptu kopyala": "Copy prompt",
+ "Proje klasörünü aç": "Open project folder",
+ "Dene ve paylaş": "Try and share",
+ "Deneme ayrı bir pencerede, boş ve geçici veriyle açılır. Kendi kayıtların değişmez.": "The trial opens in a separate window with empty, temporary data. Your own records do not change.",
+ "Boş veriyle dene": "Try with empty data",
+ "Eklentiler senin yetkinle çalışır; deneme penceresi kötü niyetli kodu durdurmaz. Başkasının eklentisini okumadan kurma.": "Plugins run with your permissions; the trial window does not stop malicious code. Do not install someone else's plugin without reading it.",
+ "Eklenti rehberi": "Plugin guide",
+ "Nasıl katkı verilir": "How to contribute",
+ "Hata ya da öneri bildir": "Report a bug or idea",
+ "Deneysel özellikler": "Experimental features",
+ "Şu an deneysel özellik yok. Eklendikçe burada görünür.": "No experimental features right now. New ones will appear here."
+}

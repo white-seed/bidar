@@ -7,8 +7,10 @@ Canvas {
     property var noktalar: []      // [[ısı, rpm], ...] ısıya göre sıralı
     property bool duzenle: false
     property int enAz: 0           // fanın en düşük dönen devri: tutamaç 0 ile bunun arasında durmaz
+    property int surucuAlti: 0     // elle kip tabanı (+pay): bu devrin altındaki hedefte sürücü (tabandan yavaşsa) ya da elle taban (gölgeli bant)
     property var isi: null         // şu anki işlemci ısısı
     signal birakildi(var noktalar)
+    property var etkin: null       // Özel: gerçekte izlenen eğri (sürücüye bırakılan ısıda sürücünün devri); noktalar kesikli çizilir
     property var yerel: null       // sürüklenen (kaydı gelene kadar çizilen) noktalar
     readonly property var cizilen: yerel || noktalar
     readonly property real sol: 42
@@ -17,7 +19,9 @@ Canvas {
     readonly property real alt: height - 22
     readonly property int rpmUst: 8000
     readonly property string renkler: ["bg", "panel2", "cizgi", "soluk", "yazi", "serin", "mono"].map(a => km.tema[a]).join()
+    onSurucuAltiChanged: requestPaint()
     onCizilenChanged: requestPaint()
+    onEtkinChanged: requestPaint()
     onIsiChanged: requestPaint()
     onDuzenleChanged: { yerel = null; requestPaint() }
     onRenklerChanged: requestPaint()
@@ -47,6 +51,16 @@ Canvas {
             c.fillText(r / 1000 + "k", sol - 6, py(r) + 4)
         }
     }
+    function bant(c) {  // elle kip tabanının altı: fan orada elle sürülmez (elle kipte o devrin altına inemez), sürücü sürer
+        if (surucuAlti <= 0) return
+        const y = py(Math.min(surucuAlti, rpmUst))
+        c.fillStyle = rgba(km.tema.soluk, .13); c.fillRect(sol, y, sag - sol, alt - y)
+        c.strokeStyle = rgba(km.tema.soluk, .5); c.setLineDash([4, 4]); c.beginPath(); c.moveTo(sol, y); c.lineTo(sag, y); c.stroke(); c.setLineDash([])
+        if (alt - y >= 16) {
+            c.font = "11px " + km.tema.mono; c.fillStyle = km.tema.soluk; c.textAlign = "right"
+            c.fillText(_t("{n} rpm altı: sürücü ya da elle taban").replace("{n}", surucuAlti), sag - 6, alt - 6)
+        }
+    }
     function cizgi(c, p) {  // 30-100 °C boyunca tek renk çizgi, altında hafif dolgu
         const e = [[30, p[0][1]]].concat(p, [[100, p[p.length - 1][1]]])
         c.beginPath(); e.forEach((q, i) => i ? c.lineTo(px(q[0]), py(q[1])) : c.moveTo(px(q[0]), py(q[1])))
@@ -54,6 +68,10 @@ Canvas {
         c.lineTo(px(100), alt); c.lineTo(px(30), alt); c.closePath()
         const d = c.createLinearGradient(0, ust, 0, alt); d.addColorStop(0, rgba(km.tema.serin, .18)); d.addColorStop(1, rgba(km.tema.serin, 0))
         c.fillStyle = d; c.fill()
+    }
+    function kilavuz(c, p) {  // kullanıcının noktaları (etkin eğri ayrı çizilirken): ince kesikli çizgi
+        c.beginPath(); p.forEach((q, i) => i ? c.lineTo(px(q[0]), py(q[1])) : c.moveTo(px(q[0]), py(q[1])))
+        c.strokeStyle = rgba(km.tema.serin, .55); c.lineWidth = 1.5; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([])
     }
     function tutamaclar(c, p) {
         for (const q of p) {
@@ -65,24 +83,29 @@ Canvas {
         const x = px(Math.max(30, Math.min(100, isi))), y = py(rpmAt(p, isi))
         c.beginPath(); c.arc(x, y, 4.5, 0, 2 * Math.PI); c.fillStyle = km.tema.bg; c.fill(); c.strokeStyle = km.tema.yazi; c.lineWidth = 2; c.stroke()
         c.font = "11px " + km.tema.mono; c.fillStyle = km.tema.yazi; c.textAlign = x > sag - 70 ? "right" : "left"
-        c.fillText(_t("şu an ") + isi + "°", x + (x > sag - 70 ? -9 : 9), Math.max(ust + 12, y - 9))
+        c.fillText(_t("şu an {n}°").replace("{n}", isi), x + (x > sag - 70 ? -9 : 9), Math.max(ust + 12, y - 9))
     }
     onPaint: {
         const c = getContext("2d"); c.reset()
         eksenler(c)
+        bant(c)
         const p = cizilen || []
         if (p.length < 2) return
-        cizgi(c, p)
+        const e = !yerel && etkin && etkin.length >= 2 ? etkin : null  // sürüklerken etkin eğri bayat: noktalar çizilir
+        cizgi(c, e || p)
+        if (e) kilavuz(c, p)
         if (duzenle) tutamaclar(c, p)
-        if (isi != null) suAn(c, p)
+        if (isi != null) suAn(c, e || p)
     }
 
-    // Sürükleme: ısı komşu noktaların arasında, devir 0-7300; fanın dönemediği aralıkta 0'a ya da en düşük devre oturur.
+    // Sürükleme: ısı komşu noktaların arasında, devir 0-7300; sürücüye bırakılan bantta ya da fanın dönemediği aralıkta 0'a,
+    // ya da en düşük devre oturur.
     function tasi(p, i, x, y) {
         const lo = i ? p[i - 1][0] + 3 : 30, hi = i < p.length - 1 ? p[i + 1][0] - 3 : 100
         const t = Math.round(Math.max(lo, Math.min(hi, 30 + (x - sol) / (sag - sol) * 70)))
         let r = Math.round(Math.max(0, Math.min(7300, (alt - y) / (alt - ust) * rpmUst)) / 50) * 50
-        if (r > 0 && r < enAz) r = r < enAz / 2 ? 0 : enAz
+        if (surucuAlti > 0 && r < surucuAlti) r = 0  // bandın içi: elle bu kadar yavaş sürülemez (0 = olabildiğince yavaş: sürücü ya da elle taban)
+        else if (r > 0 && r < enAz) r = r < enAz / 2 ? 0 : enAz
         const q = p.map(v => v.slice()); q[i] = [t, r]; return q
     }
     MouseArea {

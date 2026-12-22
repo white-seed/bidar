@@ -23,6 +23,10 @@ GridLayout {
                 background: Rectangle { implicitWidth: 250; color: km.tema.panel; border.color: km.tema.cizgi; radius: 12 }
                 MenuItem { text: _t("Konuları düzenle…"); onTriggered: konuPencere.open() }
                 MenuItem { text: _t("Süreler ve otomatik başlatma…"); onTriggered: pb.ayaraGit("odak") }
+                MenuItem { text: _t("Küçük pencerede aç"); onTriggered: km.miniIste("pomodoro") }
+                MenuItem {  // odakta sessize alma: yalnız KDE'de; Ayarlar'daki anahtarın aynısı
+                    visible: !!(km.durum.pomodoro || {}).kde; height: visible ? implicitHeight : 0
+                    checkable: true; checked: !!km.ayar["pomodoro.rd"]; text: _t("Odakta bildirimleri sustur"); onTriggered: km.ayarla("pomodoro.rd", checked) }
             }
         }
     }
@@ -38,7 +42,7 @@ GridLayout {
             Konular { Layout.fillWidth: true }
         }
     }
-    Odak {}
+    Odak { id: odakKatman }
     Kart {
         s: 6; Layout.rowSpan: 2
         Rectangle {  // takvimden sıradaki çalışma bloğu
@@ -50,7 +54,7 @@ GridLayout {
                         text: blok ? _t("Sıradaki çalışma: <b>{ad}</b> · {bas}–{bit}").replace("{ad}", () => J.kac(blok.ad)).replace("{bas}", blok.bas).replace("{bit}", blok.bit)
                                    : _t("Bugün sıradaki çalışma bloğu yok") }  // blok adı takvimden (ICS) gelebilir: StyledText için kaçışlı
                 Soru {}
-                Hap { visible: !!blok && !pb.soru; text: blok ? _t("{n} tur sığar").replace("{n}", blok.tur) : "" }
+                Hap { visible: !!blok && !pb.soru; text: blok ? (blok.tur === 1 ? _t("{n} tur sığar", "tekil") : _t("{n} tur sığar")).replace("{n}", blok.tur) : "" }
             }
         }
         ColumnLayout {
@@ -72,6 +76,11 @@ GridLayout {
                        yol: p.calisiyor ? "M7 6h3v12H7zM14 6h3v12h-3z" : "M8 5v14l11-7z" }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: km.komut("pomodoro", p.calisiyor ? "durdur" : "baslat") }
+            }
+            RowLayout {  // odak ekranına dön, ayrı küçük pencere
+                Layout.alignment: Qt.AlignHCenter; spacing: 8
+                Dugme { objectName: "odakAc"; kucuk: true; visible: p.calisiyor || p.duraklat; text: _t("Odak ekranı"); onClicked: odakKatman.buyut() }
+                Dugme { kucuk: true; text: _t("Küçük pencere"); onClicked: km.miniIste("pomodoro") }
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 300

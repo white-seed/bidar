@@ -21,7 +21,7 @@ Kart {
         background: Rectangle { radius: 10; color: dg.ana ? km.tema.odak : "transparent"; border.color: dg.ana || dg.hovered ? km.tema.odak : km.tema.odakKenar }
     }
     component Orta: Label { horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; Layout.fillWidth: true }
-    P.Odak {}
+    P.Odak { id: odakKatman }
     P.Soru { kisa: !k.buyuk || k.yatay }
     Item {
         id: ic
@@ -34,6 +34,9 @@ Kart {
                 readonly property real d: Math.min(width, height)
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: k.yatay ? ic.height : -1
                 Layout.maximumWidth: k.yatay ? ic.height : 100000; Layout.minimumHeight: 80; implicitHeight: k.buyuk && !k.yatay ? 150 : 84
+                // sayaç sürerken halkaya basınca odak ekranı, masaüstü bloğunda küçük pencere
+                MouseArea { objectName: "halkaBas"; width: hz.d; height: hz.d; anchors.centerIn: parent; enabled: p.calisiyor || p.duraklat; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: w.masaustu ? km.miniIste("pomodoro") : odakKatman.buyut() }
                 P.Halka { width: hz.d; height: hz.d; anchors.centerIn: parent; oran: p.oran; renk: km.tema[p.faz]; kalinlik: Math.max(5, hz.d / 18) }
                 Column {
                     anchors.centerIn: parent; spacing: 2
@@ -50,7 +53,8 @@ Kart {
                 Orta { visible: k.buyuk; text: p.ad + " · " + _t("{n}/{m} tur").replace("{n}", p.tur).replace("{m}", km.ayar["pomodoro.tur"] || 4); color: km.tema.soluk; font.pixelSize: 12
                        horizontalAlignment: k.yatay ? Text.AlignLeft : Text.AlignHCenter }
                 Orta { visible: k.buyuk; textFormat: Text.StyledText; color: km.tema.soluk; font.pixelSize: 12; horizontalAlignment: k.yatay ? Text.AlignLeft : Text.AlignHCenter
-                       text: _t("Bugün <b>{n}</b> odak turu").replace("{n}", k.gunler[k.gunler.length - 1] || 0) }
+                       readonly property int bugun: k.gunler[k.gunler.length - 1] || 0
+                       text: (bugun === 1 ? _t("Bugün <b>{n}</b> odak turu", "tekil") : _t("Bugün <b>{n}</b> odak turu")).replace("{n}", bugun) }
                 RowLayout {
                     spacing: 6; Layout.fillWidth: true; visible: !(km.durum.pomodoro || {}).soru || k.satir >= 2  // soru satırı Başlat'ı zaten veriyor; alçak blokta yer açılsın
                     Item { Layout.fillWidth: true; visible: !k.yatay }

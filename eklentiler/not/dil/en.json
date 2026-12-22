@@ -1,5 +1,5 @@
 {
- "Not": "Note",
+ "Not": "Notes",
  "Sesli notu yazıya çevirirken düzelt": "Clean up voice notes when transcribing",
  "Noktalama ekler, gereksiz sözleri atar.": "Adds punctuation and drops filler words.",
  "NOTLAR": "NOTES",
@@ -28,8 +28,6 @@
  "DÜN": "YESTERDAY",
  "Not yaz, Enter…": "Write a note, Enter…",
  "Aklındakini yaz, Enter…": "Write what's on your mind, Enter…",
- "KAYDEDİLİYOR  ": "RECORDING  ",
- "DİKTE DİNLİYOR  ": "DIKTE LISTENING  ",
  "Vazgeç": "Cancel",
  "Dinlemeyi bitir, söylediklerin nota yazılsın": "Stop listening and write what you said into the note",
  "Dikte: konuş, söylediklerin yazıya çevrilip nota eklensin": "Dikte: speak, and what you say is transcribed and added to the note",
@@ -42,6 +40,12 @@
  "Notlar": "Notes",
  "Henüz not yok. Yukarıya yaz ve Enter'a bas.": "No notes yet. Type above and press Enter.",
  "Henüz not yok. Yazmak için buraya dokun.": "No notes yet. Tap here to write.",
- " NOT": " NOTES",
- " not": " notes"
+ "tekil|{n} NOT": "{n} NOTE",
+ "{n} NOT": "{n} NOTES",
+ "tekil|{n} not": "{n} note",
+ "{n} not": "{n} notes",
+ "Hızlı not": "Quick note",
+ "Aklındakini yaz…": "Write what’s on your mind…",
+ "Kaydet": "Save",
+ "yaz": "write"
 }

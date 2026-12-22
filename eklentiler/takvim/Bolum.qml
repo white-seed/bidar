@@ -16,6 +16,8 @@ Item {
     property var ayGor: new Date(odak.getFullYear(), odak.getMonth(), 1)  // küçük ayın gösterdiği ay
     property string acikTur: ""
     readonly property string bugun: G.gk(w.an)
+    property string _bugun: G.gk(new Date())
+    onBugunChanged: { if (G.gk(odak) === _bugun) odak = new Date(w.an); _bugun = bugun }  // gece yarısı: bugüne bakılıyorsa yeni güne geçer
     readonly property var ilk: gor === "gun" ? odak : gor === "hafta" ? G.haftaBasi(odak) : G.haftaBasi(new Date(odak.getFullYear(), odak.getMonth(), 1))
     readonly property int sayi: gor === "gun" ? 1 : gor === "hafta" ? 7 : 42
     readonly property var gorunen: Array.from({ length: sayi }, (_, i) => G.gk(G.ekle(ilk, i)))
@@ -45,8 +47,8 @@ Item {
     onHaritaChanged: istek()
     readonly property string baslik: {
         const d = odak, s = G.ekle(ilk, 6)
-        if (gor === "gun") return d.getDate() + " " + G.AYAD[d.getMonth()] + " " + d.getFullYear() + ", " + G.GUNAD[G.hg(d)]
-        if (gor === "ay") return G.AYAD[d.getMonth()] + " " + d.getFullYear()
+        if (gor === "gun") return G.uzunAd(d)
+        if (gor === "ay") return G.ayYil(d)
         return ilk.getDate() + (ilk.getMonth() !== s.getMonth() ? " " + G.AYAD[ilk.getMonth()] : "") + " – " + s.getDate() + " " + G.AYAD[s.getMonth()] + " " + s.getFullYear()
     }
     readonly property bool kisayol: !duz.acik && w.secili === "takvim"  // bölümler bellekte kalır: kısayol yalnız takvim seçiliyken
@@ -72,8 +74,7 @@ Item {
         }
         Label {
             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText; color: km.tema.soluk; font.pixelSize: 12
-            text: _t("<b>Boş yere tıkla</b>: 1 saatlik blok · <b>sürükle</b>: istediğin aralık · <b>bloğu tut</b>: taşı (15 dk, başka güne de) · ")
-                  + _t("<b>alt kenar</b>: uzat · <b>tıkla</b>: düzenle · <b>N</b> yeni, <b>T</b> bugün, <b>← →</b>, <b>D/W/M</b>. Google'dan gelenler kesik kenarlı, salt okunur.")
+            text: _t("<b>Boş yere tıkla</b>: 1 saatlik blok · <b>sürükle</b>: istediğin aralık · <b>bloğu tut</b>: taşı (15 dk, başka güne de) · <b>alt kenar</b>: uzat · <b>tıkla</b>: düzenle · <b>N</b> yeni, <b>T</b> bugün, <b>← →</b>, <b>D/W/M</b>. Google'dan gelenler kesik kenarlı, salt okunur.")
         }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 14
@@ -85,7 +86,7 @@ Item {
                         id: ma; x: 12; y: 12; width: parent.width - 24; spacing: 6
                         RowLayout {
                             Layout.fillWidth: true
-                            Label { text: G.AYAD[b.ayGor.getMonth()] + " " + b.ayGor.getFullYear(); Layout.fillWidth: true; font { pixelSize: 14; weight: Font.Bold } }
+                            Label { text: G.ayYil(b.ayGor); Layout.fillWidth: true; font { pixelSize: 14; weight: Font.Bold } }
                             Repeater {
                                 model: [["‹", -1], ["›", 1]]
                                 Label {
@@ -101,7 +102,7 @@ Item {
                             readonly property var bas: G.haftaBasi(b.ayGor)
                             readonly property var dini: ((km.durum.dinigunler || {}).gunler || []).map(x => x.tarih)
                             Repeater {
-                                model: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pa"].map(_t)
+                                model: G.sirala(["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pa"].map(_t))  // iki harfli: yerelde karşılığı yok; yerel hafta başından
                                 Label { width: mg.hw; horizontalAlignment: Text.AlignHCenter; text: modelData; color: km.tema.soluk; font { pixelSize: 10; weight: Font.Bold } }
                             }
                             Repeater {

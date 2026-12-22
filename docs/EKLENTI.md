@@ -14,7 +14,7 @@ Katmanlar (Linux gibi): **çekirdek** (`cekirdek/servis.py`: servis, ayarlar, ol
 ## Çalıştırma
 
 ```bash
-python3 km.py servis      # sürekli açık servis (Ayarlar > Genel > "Oturum açılınca servisi başlat")
+python3 km.py servis      # sürekli açık servis (Ayarlar › Sistem › "Bilgisayar açılınca arka planda çalış")
 python3 km.py             # seçili arayüz (varsayılan standart); `km.py <arayüz>` belirli arayüz
 python3 km.py kur         # kurulum sihirbazı; ayar.json yoksa (ya da genel.kuruldu false) ilk açılışta kendiliğinden
 python3 km.py --tepsi     # yalnız tepsi simgesi; ana pencere ilk istekte yüklenir (oturum açılışı için)
@@ -28,7 +28,7 @@ Veri: `~/.local/share/bidar/` (0700):
 - `olaylar-<makine>.jsonl`: append-only kayıt `{t, n, m, tur, veri}`; `n` cihaz içi sıra (saat kaysa da sıralı), yarım kalan satır açılışta kapatılır. Ayar değişiklikleri de buraya düşer.
 - `ayar.json`, `durum.json`: açılış için atomik anlık görüntü.
 
-Soket: `$XDG_RUNTIME_DIR/bidar.sock`. Ad ve kimlik `cekirdek/servis.py`'de tek yerde: `AD` (görünen ad), `KLASOR` (veri klasörü, soket, .desktop ve simge adı), `SURUM`, `DEPO`. Geliştirici seçenekleri `KM_GELISTIRICI=1` ile görünür. Cihaz türü: `KM_CIHAZ=pc|sunucu|telefon` (`yalniz_bilgisayar` eklentileri yalnız `pc`'de).
+Soket: `$XDG_RUNTIME_DIR/bidar.sock`. Ad ve kimlik `cekirdek/servis.py`'de tek yerde: `AD` (görünen ad), `KLASOR` (veri klasörü, soket, .desktop ve simge adı), `SURUM`, `DEPO`. Geliştirici seçenekleri `KM_GELISTIRICI=1` ile görünür (ayrı kopya, ayrı veri klasörü). Ayarlar › Sistem › Geliştirici kipi (`genel.gelistirici`) ise aynı veriyle `eklenti.json`'da `"deneysel": true` olan eklentileri yükler; değişince pencere ve servis yenilenir. `km.py deneme eklenti` boş, geçici veriyle bu kipte açar. Cihaz türü: `KM_CIHAZ=pc|sunucu|telefon` (`yalniz_bilgisayar` eklentileri yalnız `pc`'de).
 
 ## Eklenti yazma (mevcut koda dokunmadan)
 
@@ -37,17 +37,20 @@ Soket: `$XDG_RUNTIME_DIR/bidar.sock`. Ad ve kimlik `cekirdek/servis.py`'de tek y
 | Dosya | Görev |
 |---|---|
 | `eklenti.json` | `{"baslik", "sira", "ikon": "24x24 SVG yolu", "ayarlar": {varsayılanlar}, "bloklar": {"Dosya": {"ad", "s": 4/6/12, "sira"}}, "yalniz_bilgisayar", "aciklama": "kurulumda görünen tek satır", "kurulum": {"baslangic": ["sade", "ogrenci"], "gereksinim": {"komut"/"hwmon"/"dosya"/"usb": [...]}, "algila": true | {aynı ölçütler, ör. "usb": ["1038:1830"]}, "yetki": {"betik", "denetim", "ne", "atla"}}}`; `sira`sı olmayan blok Genel'e kendiliğinden girmez, sağ tık > Blok ekle'den ya da bölüm sayfasından ("Genel'e ekle") eklenir |
-| `servis.py` | `ARALIK` (sn), `guncelle(ctx) -> dict` (durumu döndürür), `komut(ctx, ad, arg) -> dict`, `KALICI` (yeniden başlatmada korunacak alanlar) |
+| `servis.py` | `ARALIK` (sn), `guncelle(ctx) -> dict` (durumun tamamını döndürür; eskisinin yerine geçer, değişiklik yoksa `ctx.durum`), `komut(ctx, ad, arg) -> dict`, `KALICI` (yeniden başlatmada korunacak alanlar) |
 | `Bolum.qml` | sol rayda bölüm sayfası |
 | `Ayarlar.qml` | Ayarlar'da eklentinin kendi sayfası |
 | `Mini.qml` | tepsi menüsünden ya da `km.py --mini=<eklenti>` ile açılan küçük pencere (360×478, en az 240×240); kök `Item`, pencere onu `implicitWidth/Height` oranında büyütür (en çok 4 kat); isteğe bağlı `property bool kompakt` pencere 300 pikselin altındayken açılır; F11 / çift tık tam ekran; `km` ve `import bilesen` kullanılabilir |
 | `yuva/genel/*.qml` | Genel'e blok (bir `Kart`) |
 | `yuva/ustcubuk/*.qml` | üst çubuk göstergesi (bir `Cip`; `goster: false` iken yer kaplamaz) |
 | `yuva/panel/*.qml` | köşe panelinin satırı (bir `PanelSatiri`: `ikon` (boşsa eklentinin), `renk`, `ad`, `deger`, `canli`, `goster`, `sira`; `hizli: true` üstte düğme (`aktif`, basınca `bas()`, `ayrinti` Component'i › alt sayfada, `baslik`, `git`), değilse Şimdi kartında satır (`dugme` simgesi `bas()`, satıra basınca `git` bölümü)). Satırı olmayan eklenti panelde görünmez |
-| `yuva/sistem/*.qml` | Sistem sayfasının en üstünde tam genişlik kart (bir `Kart`); Sistem eklenti adı bilmez, ⋯ menüsünden gizlenir (`sistem.yuvaGizli`) |
+| `yuva/sistem/*.qml` | Sistem sayfasına kart (bir `Kart`; eni sayfadan gelir, 260 pikselde de okunmalı); Sistem eklenti adı bilmez, yeri `sistem.sira`, eni `sistem.en`, gizlisi `sistem.yuvaGizli` |
+| `yuva/tepsi/*.qml` | eklentinin kendi tepsi simgesi (bir `TepsiSimge`: `metin` ya da `ikon`, `ipucu`, `panel` = basınca açılan panel satırının anahtarı); yalnız eklentinin `tepsi` ayarı açıkken |
 | `tema.json` | ana temanın (`arayuz/standart/tema.json`) renk ve yazı tipi anahtarlarının üstüne yazar |
 | `temalar/*.json` | Pomotroid biçiminde renk temaları (`name` + `colors`); `arayuz/standart/pomotema.py` palete çevirir. Kullanıcınınkiler veri klasöründeki `temalar/`a |
 | `yazi/*.ttf` | yazı tipi dosyaları; açılışta yüklenir |
+
+`PanelSatiri`'nda ayrıca: `oran` (0..1) satırı kaydırıcı yapar (`ayarla(v)`); `kapat: true` basınca paneli kapatır; `ada: true` süren işi dinamik adada da gösterir (`genel.ada` açıksa; `adaOran` halka, `dugme` + `bas()` durdurma). Genel blokları masaüstünde de çalışır: `w.masaustu` true iken pencere gerektiren şey açma, bölüme `w.git(ad)` ile git.
 
 QML'de kullanılabilenler:
 - `km.durum.<ad>`, `km.ayar["<ad>.<anahtar>"]`, `km.ayarla(k, v)` (anında uygulanır), `km.komut("<ad>", "<komut>", arg)`, `km.tema.<renk>`.

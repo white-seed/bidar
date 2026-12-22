@@ -29,6 +29,10 @@ agent can work with the code. Read `docs/PLUGINS.md` before writing or changing 
   `python3 test/kontrast.py`.
 - **Every user-visible string is translatable** (see "i18n"). Settings keys, state keys, command names and values
   compared in code stay raw: never wrap those.
+- **Developer notes (development copy only; skip this in the published repository):** the owner edits this code by hand. Every section you add or change in QML/JS/Python gets a short
+  Turkish heading and note saying what it does and which value to change, on its own line starting with `//:` (QML, JS) or
+  `#:` (Python). They exist only in the development copy: run `python3 arac/aciklama.py temizle <copy>` on every release copy.
+- **Windows draw their own frame:** `flags: Qt.Window | Qt.FramelessWindowHint` plus `Cerceve { pencere: w }` (`bilesen/Cerceve.qml`).
 - **Never touch real user data while testing.** Use the sandbox below. Do not call `systemctl suspend/poweroff`,
   do not write to `/sys` outside a plugin's documented path, and stop processes only by their PID.
 
@@ -48,6 +52,28 @@ agent can work with the code. Read `docs/PLUGINS.md` before writing or changing 
   Missing keys fall back to Turkish. Optionally map the code in `cekirdek/dil.py:yerel()` for date formatting.
 - Lookups are plain JS object reads; Turkish is the identity function. Changing language restarts the window, so do
   not build bindings that expect the language to change at runtime.
+- **Whole sentences, one key.** Never build a sentence from pieces (`_t("Son ") + x + _t(" önce")`): use one key
+  with named placeholders, `_t("{n} dk önce").replace("{n}", x)`; word order differs between languages. Units go
+  inside the key too (`"{s} sa {d} dk"`). A plugin uses only its own dictionary (plus plugins it `gerekir`);
+  the interface only `arayuz/dil/`. All dictionaries merge into one map, so the same key with two meanings needs a
+  context: `_t("açık", "durum")` / `dil.t("açık", "durum")` reads the key `"durum|açık"`, falling back to `"açık"`.
+- **Plurals:** `(n === 1 ? _t("{n} gün", "tekil") : _t("{n} gün")).replace("{n}", n)`; English adds
+  `"tekil|{n} gün": "{n} day"` next to `"{n} gün": "{n} days"` (Turkish needs neither).
+- Month and day names come from `Qt.locale(_yerel)` (`.pragma library`) or `Qt.locale(km.yerel)`, never a list.
+- Strings that look Turkish but must not be translated (data, matching keywords, compared values, product names)
+  get a marker so the checker skips them: `// ceviri: yok` (or `# ceviri: yok`) on the line, on the line above, or on
+  the opening line of a multi-line literal; `ceviri: dinamik` marks a list whose items are translated later with
+  `_t(x)`; `ceviri: dosya-yok` in a file's first 10 lines skips the whole file.
+- **Workflow** (`arac/ceviri.py`, stdlib only, no model calls):
+  - After adding or changing UI text: `python3 arac/ceviri.py denetle` (missing, dead, conflicting, wrong-dictionary,
+    placeholder mismatch, unwrapped and fragmented strings; exit 1 if anything is found; `--json`, `--dil <code>`).
+  - Review/translate: `python3 arac/ceviri.py dok` writes `arac/ceviri-en.json` (gitignored; one entry per line with
+    `en`, `yer`, `not`). Edit `en` (`null` deletes a key), then `python3 arac/ceviri.py uygula`. Follow the term
+    list in `arac/terimler.json`; buttons are verbs, headings sentence case.
+  - Visual check: `python3 arac/ceviri.py sahte` writes a pseudo-locale `qa` (accented, ~35% longer, in `[ ]`) to
+    every `dil/qa.json` (gitignored). Run with `KM_SAHTE_DIL=1` (or `KM_GELISTIRICI=1`) and `"genel.dil": "qa"` in the
+    sandbox `ayar.json`: any text without brackets is unwrapped, clipped brackets mean the layout is too tight.
+    `sahte --sil` removes the files. `qa` is hidden from the language list for normal users.
 
 ## Sandbox and checks
 

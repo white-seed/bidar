@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ceviri: dosya-yok (geliştirici betiği, arayüzde görünmez)
 """Konum aramasının yerel listesini (`yerler.tsv.gz`) GeoNames'ten üretir. Yalnız standart kütüphane; bir kez, elle çalıştırılır.
 
 Kaynak: GeoNames (https://www.geonames.org), lisans CC BY 4.0 (atıf: "GeoNames, geonames.org"). İndirilenler, resmî döküm

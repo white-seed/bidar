@@ -25,7 +25,7 @@ def hepsi(o):
     for c in o.childItems(): yield c; yield from hepsi(c)
 def js(v): return v.toVariant() if isinstance(v, QJSValue) else v
 def g(): return next(x for x in hepsi(w.contentItem()) if x.property("hx") is not None and x.property("konum") is not None)
-def yerler(): return {b["k"]: {a: int(o[a]) for a in "xywho"} for b, o in zip(js(g().property("dizi")), js(g().property("konum")))}
+def yerler(): return {b["k"]: {a: int(o[a]) for a in "xywh"} for b, o in zip(js(g().property("dizi")), js(g().property("konum")))}
 def ld(k): return next(x for x in hepsi(g()) if x.property("modelData") == k)
 def kayit(): return [b["k"] for b in km._ayar.get("genel.bloklar") or []]
 kart = None

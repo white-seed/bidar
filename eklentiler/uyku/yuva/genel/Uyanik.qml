@@ -56,7 +56,7 @@ Kart {
         visible: k.aktif && !!k.u.bitis; Layout.fillWidth: true; implicitHeight: 5; radius: 3; color: Qt.alpha(km.tema.mor, 0.22)
         Rectangle { height: parent.height; radius: 3; color: km.tema.mor; width: parent.width * (k.u.toplam ? Math.min(1, 1 - k.kalan / k.u.toplam) : 0) }
     }
-    Item { Layout.fillWidth: true; implicitHeight: k.doldur ? Math.max(0, k.height - 32 - y - alt.implicitHeight - 12) : 0 }
+    Item { Layout.fillWidth: true; implicitHeight: k.doldur && k.genelde ? Math.max(0, k.height - 32 - y - alt.implicitHeight - 12) : 0 }
     Label { visible: !!k.u.hata; text: k.u.hata || ""; color: km.tema.sicak; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
     RowLayout {
         id: alt

@@ -3,12 +3,12 @@
  "Biten maddeleri gizle": "Hide completed items",
  "Genel'deki Yapılacaklar bloğunda.": "In the To-do block on Home.",
  "Basit yapılacaklar listesi.": "A simple to-do list.",
- " açık": " open",
  "Madde ekle…": "Add an item…",
  "Silindi": "Deleted",
  "Geri al": "Undo",
  "Açık iş yok.": "Nothing open.",
  "Liste boş.": "The list is empty.",
  "Daha az göster": "Show less",
- "+{n} madde daha": "+{n} more items"
+ "+{n} madde daha": "+{n} more items",
+ "{n} açık": "{n} open"
 }

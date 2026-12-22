@@ -13,7 +13,8 @@ GridLayout {
     function zaman(t) {
         if (!t) return _t("hiç")
         const sn = Math.max(0, Math.round((w.an.getTime() - t * 1000) / 1000))
-        return sn < 90 ? _t("az önce") : sn < 5400 ? Math.round(sn / 60) + _t(" dk önce") : sn < 129600 ? Math.round(sn / 3600) + _t(" sa önce") : Math.round(sn / 86400) + _t(" gün önce")
+        return sn < 90 ? _t("az önce") : sn < 5400 ? _t("{n} dk önce").replace("{n}", Math.round(sn / 60))
+             : sn < 129600 ? _t("{n} sa önce").replace("{n}", Math.round(sn / 3600)) : _t("{n} gün önce").replace("{n}", Math.round(sn / 86400))
     }
     property bool yeniliyor: false
     onDChanged: yeniliyor = false
@@ -82,14 +83,14 @@ GridLayout {
             Ikon { yol: "M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 15a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM6 7.5h.01M6 16.5h.01"; renk: s.d.acik ? km.tema.iyi : km.tema.kotu; boyut: 36 }
             ColumnLayout { spacing: 2
                 Label { text: _t("Ev sunucusu") + (s.adres ? " · " + s.adres : ""); font { pixelSize: 18; weight: Font.ExtraBold } }
-                Label { text: _t("Son kontrol ") + s.zaman(s.d.kontrol) + _t(" · son görülme ") + (s.d.acik ? _t("şimdi") : s.zaman(s.d.son_gorulme))
+                Label { text: _t("Son kontrol {kontrol} · son görülme {gorulme}").replace("{kontrol}", s.zaman(s.d.kontrol)).replace("{gorulme}", s.d.acik ? _t("şimdi") : s.zaman(s.d.son_gorulme))
                         color: km.tema.soluk; font.pixelSize: 12 } }
             Item { Layout.fillWidth: true }
             Dugme { text: _t("Nextcloud'u aç"); visible: !!s.nc; onClicked: Qt.openUrlExternally("http://" + s.adres + ":" + s.nc.port) }
             Dugme { text: s.yeniliyor ? _t("Yenileniyor…") : _t("Yenile"); enabled: !s.yeniliyor; onClicked: { s.yeniliyor = true; km.komut("sunucu", "yenile") } }
         }
     }
-    Kart { s: s.ay.pil != null ? 3 : 4; visible: s.kurulu; baslik: _t("Durum"); parca: "sunucu/Sunucu"; Deger { v: s.d.acik ? _t("Açık", "durum") : _t("Kapalı", "durum"); etiket: s.d.ms != null ? _t("gecikme ") + s.d.ms + " ms" : _t("ulaşılamıyor") } }
+    Kart { s: s.ay.pil != null ? 3 : 4; visible: s.kurulu; baslik: _t("Durum"); parca: "sunucu/Sunucu"; Deger { v: s.d.acik ? _t("Açık", "durum") : _t("Kapalı", "durum"); etiket: s.d.ms != null ? _t("gecikme {n} ms").replace("{n}", s.d.ms) : _t("ulaşılamıyor") } }
     Kart { s: 3; visible: s.kurulu && s.ay.pil != null; baslik: _t("Pil")  // yalnız sunucu pil bildiriyorsa (ör. Termux)
         Deger { v: s.ay.pil != null ? s.ay.pil : "–"; birim: s.ay.pil != null ? "%" : ""
                 etiket: s.ay.pil != null ? (s.ay.sarj ? _t("şarjda") : _t("şarjda değil")) + (s.ay.isi != null ? " · " + Math.round(s.ay.isi) + " °C" : "") : _t("ssh ayrıntısı yok") } }
@@ -98,7 +99,7 @@ GridLayout {
         Rectangle { visible: !!s.ay.depo_toplam; Layout.fillWidth: true; height: 6; radius: 3; color: km.tema.panel2
                     Rectangle { width: parent.width * (s.ay.depo_kullanilan / (s.ay.depo_toplam || 1)); height: 6; radius: 3; color: km.tema.serin } } }
     Kart { s: s.ay.pil != null ? 3 : 4; visible: s.kurulu; baslik: _t("Çalışma süresi")
-        Deger { v: s.ay.calisma != null ? Math.floor(s.ay.calisma / 86400) + _t(" gün ") + Math.floor(s.ay.calisma % 86400 / 3600) + _t(" sa") : "–"; etiket: _t("son açılıştan beri") } }
+        Deger { v: s.ay.calisma != null ? _t("{g} gün {s} sa").replace("{g}", Math.floor(s.ay.calisma / 86400)).replace("{s}", Math.floor(s.ay.calisma % 86400 / 3600)) : "–"; etiket: _t("son açılıştan beri") } }
     Kart {
         s: 7; visible: s.kurulu; baslik: _t("Servisler"); hap: s.adres
         GridLayout {
@@ -108,7 +109,7 @@ GridLayout {
                 Label {
                     readonly property int sutun: index % 3
                     readonly property var sv: index > 2 ? s.d.servisler[Math.floor(index / 3) - 1] : null
-                    text: !sv ? [_t("Servis"), _t("Durum"), _t("Port")][index] : [sv.ad, sv.acik ? sv.ms + " ms" : _t("kapalı"), String(sv.port)][sutun]; Layout.fillWidth: true; Layout.preferredWidth: sutun === 0 ? 3 : 1; topPadding: 8; bottomPadding: 8
+                    text: !sv ? [_t("Servis"), _t("Durum"), _t("Port")][index] : [sv.ad, sv.acik ? sv.ms + " ms" : _t("kapalı", "durum"), String(sv.port)][sutun]; Layout.fillWidth: true; Layout.preferredWidth: sutun === 0 ? 3 : 1; topPadding: 8; bottomPadding: 8
                     leftPadding: sutun === 1 && index > 2 ? 16 : 0
                     horizontalAlignment: sutun === 2 ? Text.AlignRight : Text.AlignLeft
                     color: index < 3 ? km.tema.soluk : km.tema.yazi

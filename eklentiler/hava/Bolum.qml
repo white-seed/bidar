@@ -36,7 +36,7 @@ GridLayout {
     component Kucuk: Label { color: km.tema.soluk; Layout.alignment: Qt.AlignHCenter; font { family: km.tema.mono; pixelSize: 11 } }
 
     Kart {
-        s: hv.genis ? 4 : 12; baslik: _t("Şu an · ") + (h.konum || "–")
+        s: hv.genis ? 4 : 12; baslik: _t("Şu an · {konum}").replace("{konum}", () => h.konum || "–")
         hap: H.kaynak(h.kaynak) + (h.zaman ? " · " + new Date(h.zaman).toLocaleTimeString(Qt.locale(km.yerel), "HH:mm") : "")
         Label { visible: !!h.yok; text: h.yok || ""; color: km.tema.soluk; font.pixelSize: 13 }
         RowLayout {
@@ -45,7 +45,7 @@ GridLayout {
             ColumnLayout {
                 spacing: 0
                 Label { text: H.der(h.sicaklik); font { pixelSize: 48; weight: Font.Light } }
-                Label { text: (h.durum || _t("Veri yok")) + _t(" · his ") + H.der(h.his); color: km.tema.soluk; font.pixelSize: 13 }
+                Label { text: (h.durum || _t("Veri yok")) + " · " + _t("his {n}").replace("{n}", H.der(h.his)); color: km.tema.soluk; font.pixelSize: 13 }
             }
         }
         GridLayout {
@@ -93,7 +93,7 @@ GridLayout {
             }
         }
         Kart {
-            s: 12; baslik: _t("Haftalık"); hap: hv.hafta.length + _t(" gün")
+            s: 12; baslik: _t("Haftalık"); hap: (hv.hafta.length === 1 ? _t("{n} gün", "tekil") : _t("{n} gün")).replace("{n}", hv.hafta.length)
             Repeater {
                 model: hv.hafta.length
                 RowLayout {

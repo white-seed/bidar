@@ -9,7 +9,7 @@ import "../../grafik.js" as G
 Kart {
     id: k
     vurgu: km.tema.serin; ton: 0.07; zemin2: karis(km.tema.sicak, 0.06)  // kimlik: Fan'ın serin→sıcak zemini
-    baslik: _t("Canlı grafik"); hap: { const s = G.SURELER.find(s => s[0] === g.d.sure); return s ? _t("son ") + s[1] : "" }
+    baslik: _t("Canlı grafik"); hap: { const s = G.SURELER.find(s => s[0] === g.d.sure); return s ? _t("son {n}").replace("{n}", s[1]) : "" }
     hapRenk: km.tema.serin; hedef: genelde ? "fan" : ""
     Grafik {
         id: g; Layout.fillWidth: true

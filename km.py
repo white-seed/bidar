@@ -22,7 +22,7 @@ if sys.argv[1:2] == ["servis"]:
 elif sys.argv[1:2] == ["deneme"]:  # geliştirici denemesi: geçici klasörde kurulum ekranı ya da yayın görünümü (arac/deneme.py)
     from arac.deneme import main as deneme
     main = lambda: deneme(sys.argv[2:])
-elif sys.argv[1:2] == ["kur"] or not sys.argv[1:] and ilk_acilis():  # --tepsi / --mini / arayüz adı: sihirbaz yok
+elif sys.argv[1:2] == ["kur"] or (not sys.argv[1:] or sys.argv[1].startswith("--mini=")) and ilk_acilis():  # --tepsi / arayüz adı: sihirbaz yok
     from arayuz.kurulum.sihirbaz import main  # km.py kur: kurulum sihirbazı; ilk açılışta da standart arayüzden önce
 else:
     try:

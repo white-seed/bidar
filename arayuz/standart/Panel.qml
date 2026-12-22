@@ -5,11 +5,11 @@ import bilesen
 
 // Köşe paneli (Windows 11 Hızlı Ayarlar / macOS Denetim Merkezi gibi): tepsi simgesine sol tıkla açılır (tepsi.py konumlar),
 // dışarı tıklama ya da Esc kapatır. Genel blokları konmaz: eklentilerin `yuva/panel/*.qml` satırları (kök `PanelSatiri`).
-// Üstte hızlı düğmeler (satırda 3; › alt sayfa), ortada tek "Şimdi" kartı, altta Uygulamayı aç + Düzenle (genel.panelGizli).
+// Üstte hızlı düğmeler (satırda 3; › alt sayfa), altında ses ve parlaklık, ortada tek "Şimdi" kartı, altta Uygulamayı aç + Düzenle (genel.panelGizli).
 // Panel ilk tıkta kurulur, sonra gizlenip gösterilir (saat yalnız açıkken işler). Satırlara açık olanlar: w.an, w.git(bolum) (ana pencerede o bölümü açar, paneli kapatır).
 ApplicationWindow {
     id: w
-    title: km.ad + " paneli"
+    title: _t("{ad} paneli").replace("{ad}", km.ad)
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: "transparent"
     font.family: km.tema.font || font.family
@@ -34,7 +34,8 @@ ApplicationWindow {
     readonly property var parcalar: { yuklenen; const l = []
         for (let i = 0; i < yukle.count; i++) { const y = yukle.itemAt(i); if (y && y.item) l.push(y) }
         return l.sort((a, b) => a.item.sira - b.item.sira) }
-    function gorunen(hizli) { return parcalar.filter(y => y.item.hizli === hizli && y.item.goster && (duzen || !panelGizli.includes(y.anahtar))) }
+    function gorunen(hizli) { return parcalar.filter(y => y.item.oran < 0 && y.item.hizli === hizli && y.item.goster && (duzen || !panelGizli.includes(y.anahtar))) }
+    readonly property var kaydiricilar: parcalar.filter(y => y.item.oran >= 0 && y.item.goster && (duzen || !panelGizli.includes(y.anahtar)))
     readonly property var acik: parcalar.find(y => y.anahtar === ayrinti && y.item.ayrinti) || null
     signal anaAc(string bolum)
     function git(b) { anaAc(b); close() }
@@ -68,7 +69,7 @@ ApplicationWindow {
         radius: 14; color: p.aktif ? km.tema.serin : km.tema.panel2; opacity: w.duzen && gizlendi ? 0.4 : 1
         border.color: p.aktif || govde.containsMouse || okFare.containsMouse ? km.tema.serin : km.tema.cizgi
         MouseArea { id: govde; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: w.duzen ? w.degistir(h.modelData.anahtar) : h.p.bas() }
+                    onClicked: { if (w.duzen) return w.degistir(h.modelData.anahtar); h.p.bas(); if (h.p.kapat) w.close() } }
         ColumnLayout {
             anchors { fill: parent; leftMargin: 11; rightMargin: ok.visible ? ok.width : 10; topMargin: 10; bottomMargin: 9 } spacing: 0
             Ikon { yol: h.p.ikon || w.ikonlar[h.modelData.eklenti]; boyut: 20; renk: h.p.aktif ? km.tema.anaYazi : h.p.renk }
@@ -91,11 +92,11 @@ ApplicationWindow {
         required property var modelData
         readonly property var p: modelData.item
         readonly property bool gizlendi: w.panelGizli.includes(modelData.anahtar)
-        readonly property bool gider: w.duzen || km.bolumler.includes(p.git)
+        readonly property bool gider: w.duzen || !!p.ayrinti || km.bolumler.includes(p.git)
         Layout.fillWidth: true; implicitHeight: 46; opacity: w.duzen && gizlendi ? 0.4 : 1
         color: fare.containsMouse && gider ? km.tema.panel2 : "transparent"
         MouseArea { id: fare; anchors.fill: parent; hoverEnabled: true; cursorShape: s.gider ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: w.duzen ? w.degistir(s.modelData.anahtar) : s.gider && w.git(s.p.git) }
+                    onClicked: w.duzen ? w.degistir(s.modelData.anahtar) : s.p.ayrinti ? w.ayrinti = s.modelData.anahtar : s.gider && w.git(s.p.git) }
         RowLayout {
             anchors { fill: parent; leftMargin: 14; rightMargin: 10 } spacing: 11
             Ikon { yol: s.p.ikon || w.ikonlar[s.modelData.eklenti]; boyut: 20; renk: s.p.renk }
@@ -108,8 +109,43 @@ ApplicationWindow {
                 Ikon { anchors.centerIn: parent; yol: s.p.dugme; boyut: 16; renk: km.tema.yazi }
                 MouseArea { id: dfare; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: s.p.bas() }
             }
+            Ikon { visible: !!s.p.ayrinti && s.p.dugme === "" && !w.duzen; yol: "M9 6l6 6-6 6"; boyut: 14; renk: km.tema.soluk }
             Isaret { visible: w.duzen; secik: !s.gizlendi }
         }
+    }
+    component Kaydirici: RowLayout {
+        id: ky
+        required property var modelData
+        readonly property var p: modelData.item
+        readonly property bool gizlendi: w.panelGizli.includes(modelData.anahtar)
+        property real yerel: -1
+        readonly property real v: yerel >= 0 ? yerel : p.oran
+        Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14; spacing: 11; opacity: w.duzen && gizlendi ? 0.4 : 1
+        Timer { id: birak; interval: 1500; onTriggered: ky.yerel = -1 }
+        Timer { id: yaz; interval: 60; onTriggered: if (ky.yerel >= 0) ky.p.ayarla(ky.yerel) }
+        function sur(x) { yerel = Math.max(0, Math.min(1, x)); if (!yaz.running) yaz.start(); birak.restart() }
+        Item {
+            implicitWidth: 24; implicitHeight: 40
+            Ikon { anchors.centerIn: parent; yol: ky.p.ikon || w.ikonlar[ky.modelData.eklenti]; boyut: 20; renk: ky.p.aktif ? ky.p.renk : km.tema.soluk }
+            MouseArea { anchors.fill: parent; enabled: !w.duzen; cursorShape: Qt.PointingHandCursor; onClicked: ky.p.bas() }
+        }
+        Item {
+            Layout.fillWidth: true; implicitHeight: 40
+            Accessible.role: Accessible.Slider; Accessible.name: ky.p.ad
+            Rectangle { id: oluk; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: km.tema.panel2
+                        Rectangle { width: parent.width * ky.v; height: 6; radius: 3; color: ky.p.aktif ? km.tema.serin : km.tema.soluk } }
+            Rectangle { width: 18; height: 18; radius: 9; color: ky.p.aktif ? km.tema.serin : km.tema.soluk; border { width: 3; color: km.tema.panel }
+                        anchors.verticalCenter: parent.verticalCenter; x: (parent.width - width) * ky.v }
+            MouseArea {
+                anchors.fill: parent; preventStealing: true; cursorShape: Qt.PointingHandCursor
+                function yer(m) { return (m.x - 9) / (width - 18) }
+                onPressed: m => w.duzen ? w.degistir(ky.modelData.anahtar) : ky.sur(yer(m))
+                onPositionChanged: m => { if (pressed && !w.duzen) ky.sur(yer(m)) }
+                onWheel: e => { if (!w.duzen) ky.sur(ky.v + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }
+            }
+        }
+        Label { text: "%" + Math.round(ky.v * 100); color: km.tema.soluk; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 40; font { family: km.tema.mono; pixelSize: 13 } }
+        Isaret { visible: w.duzen; secik: !ky.gizlendi }
     }
     component AltDugme: Rectangle {
         id: a
@@ -153,6 +189,15 @@ ApplicationWindow {
                 GridLayout {
                     visible: !w.acik && hizlilar.count > 0; Layout.fillWidth: true; columns: 3; columnSpacing: 8; rowSpacing: 8
                     Repeater { id: hizlilar; model: w.gorunen(true); Hizli {} }
+                }
+                Rectangle {  // ses, parlaklık
+                    visible: !w.acik && kaydirilanlar.count > 0; Layout.fillWidth: true; implicitHeight: kd.implicitHeight + 8
+                    radius: 14; color: km.tema.panel; border.color: km.tema.cizgi
+                    ColumnLayout {
+                        id: kd
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } spacing: 0
+                        Repeater { id: kaydirilanlar; model: w.kaydiricilar; Kaydirici {} }
+                    }
                 }
                 Rectangle {  // Şimdi
                     visible: !w.acik && simdiler.count > 0; Layout.fillWidth: true; implicitHeight: sk.implicitHeight + 8

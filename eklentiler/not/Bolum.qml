@@ -59,7 +59,7 @@ Rectangle {
             Label { text: _t("NOTLAR"); color: pal.yazi; font { family: pal.mono; pixelSize: 24; weight: Font.Bold; letterSpacing: 7 } }
             Rectangle { width: 10; height: 10; radius: 5; color: pal.kirmizi; Layout.alignment: Qt.AlignVCenter }
             Item { Layout.fillWidth: true }
-            Label { text: b.notlar.length + _t(" NOT"); color: pal.soluk; font { family: pal.mono; pixelSize: 12; letterSpacing: 1 } }
+            Label { text: (b.notlar.length === 1 ? _t("{n} NOT", "tekil") : _t("{n} NOT")).replace("{n}", b.notlar.length); color: pal.soluk; font { family: pal.mono; pixelSize: 12; letterSpacing: 1 } }
         }
         Yakala { p: pal; Layout.fillWidth: true }
         Label {  // servisten gelen hata (Dikte çalışmıyor vb.)

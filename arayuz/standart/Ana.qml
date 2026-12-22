@@ -8,6 +8,7 @@ import bilesen
 // Eklentilere açık olanlar: w.an (saniyelik saat), w.git(bolum), w.duzen (Genel düzenleme kipi), w.genelEkle(k).
 ApplicationWindow {
     id: w
+    flags: Qt.Window | Qt.FramelessWindowHint
     visible: true; width: 1280; height: 860; title: km.ad
     color: km.tema.bg
     font.family: km.tema.font || font.family
@@ -24,6 +25,13 @@ ApplicationWindow {
         izgara: "M3 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM10 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM3 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM17 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM3 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM10 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM17 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z",
         genel: "M5 3h3a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM16 3h3a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-1a2 2 0 0 1 2 -2zM16 12h3a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2zM5 16h3a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-1a2 2 0 0 1 2 -2z",
         ayarlar: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" })
+    Cerceve { id: cerceve; pencere: w }
+    property bool acilis: km.acilis  // logo geçişi: açılışta bir kez
+    Loader {
+        active: w.acilis; source: "Acilis.qml"; z: 1e6 + 1; anchors.fill: parent  // Overlay üstünde, çerçeve düğmelerinin altında
+        Component.onCompleted: parent = cerceve.kok
+        onLoaded: item.bitti.connect(() => w.acilis = false)
+    }
     Olcek { id: olcek }  // genel.olcek × pencere boyu; içerik ve menüler birlikte ölçeklenir, kısayollar Ctrl+= / - / 0
     readonly property bool rayYazi: km.ayar["genel.rayYazi"] !== false  // kapalıyken ray yalnız simge, ad ipucunda
     readonly property var raySirasi: ["genel"].concat(sayfalar.map(e => e.ad))
@@ -33,12 +41,13 @@ ApplicationWindow {
     Instantiator { model: 9; delegate: Shortcut { required property int index; sequence: "Ctrl+" + (index + 1); enabled: index < w.raySirasi.length
                                     onActivated: w.git(w.raySirasi[index]) } }
     Shortcut { sequence: "Ctrl+,"; onActivated: w.git("ayarlar") }
+    onSayfalarChanged: Qt.callLater(() => { if (secili !== "ayarlar" && !raySirasi.includes(secili)) git("genel") })  // açık bölüm başka yerden gizlendi
     function git(b) { if (!km.bolumler.includes(b)) return; secili = b; duzen = false; baslatici.close() }
     // Bölüm geçişi: yeni sayfa raydaki sıraya göre sağdan (ileri) ya da soldan (geri) gelir; Ayarlar en sonda
     property string onceki: "genel"
     onSeciliChanged: { const s = b => b === "ayarlar" ? 1e3 : raySirasi.indexOf(b); gecis.oynat(s(secili) >= s(onceki) ? 1 : -1); onceki = secili; kaydir.contentY = 0 }
     property bool onYukle: false  // açılıştan sonra öbür bölümler arka planda yüklenir
-    Timer { interval: 1500; running: true; onTriggered: w.onYukle = true }
+    Timer { interval: 1500; running: !w.acilis; onTriggered: w.onYukle = true }  // açılış geçişi sürerken beklenir (hareket takılmasın)
     Gecis { id: gecis }
     // Genel'in blok listesi: kayıt yoksa eklenti.json'da `sira`sı olan bloklar
     readonly property var genelBloklar: km.ayar["genel.bloklar"] || [].concat(...km.eklentiler.map(e => Object.entries(e.bloklar || {})
@@ -70,13 +79,15 @@ ApplicationWindow {
         Column {
             anchors.centerIn: parent; spacing: 3
             Ikon { yol: r.yol; renk: r.renk; dolu: r.dolu; anchors.horizontalCenter: parent.horizontalCenter }
-            Label { visible: r.yazili; text: r.ad; color: r.renk; anchors.horizontalCenter: parent.horizontalCenter
-                    font { pixelSize: 10; weight: Font.DemiBold } }
+            Label {  // uzun ad (çeviride) rayı taşmasın: önce 8 px'e kadar küçülür, yine sığmazsa kısalır; tamamı ipucunda
+                id: etiket; visible: r.yazili; text: r.ad; color: r.renk; anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, 70); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; font { pixelSize: 10; weight: Font.DemiBold } }
         }
         MouseArea { id: fare; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: r.hedef ? w.git(r.hedef) : r.tik() }
         ToolTip {  // kısayol ipucu
-            visible: fare.containsMouse && (r.kisayol !== "" || !r.yazili && r.ad !== ""); delay: r.yazili ? 600 : 300; x: r.width + 8; y: (r.height - height) / 2
+            visible: fare.containsMouse && (r.kisayol !== "" || (!r.yazili || etiket.truncated) && r.ad !== ""); delay: r.yazili ? 600 : 300; x: r.width + 8; y: (r.height - height) / 2
             contentItem: Label { text: (r.ad + "  " + r.kisayol).trim(); color: km.tema.yazi; font.pixelSize: 12 }
             background: Rectangle { color: km.tema.panel2; border.color: km.tema.cizgi; radius: 8 }
         }
@@ -114,22 +125,46 @@ ApplicationWindow {
             Layout.fillHeight: true; Layout.preferredWidth: w.rayYazi ? 76 : 60; color: km.tema.panel
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: km.tema.cizgi }
             ColumnLayout {
-                anchors { fill: parent; topMargin: 14; bottomMargin: 14 } spacing: 6
+                anchors { fill: parent; topMargin: Math.max(14, (cerceve.boy + 2) / olcek.etkin); bottomMargin: 14 } spacing: 6
                 RayDugme { Layout.alignment: Qt.AlignHCenter; yol: w.ikon.izgara; dolu: true; onTik: baslatici.open() }
                 Label {  // Geliştirici kopyası (KM_GELISTIRICI=1) Global ve yayın kopyasından bir bakışta ayırt edilsin
                     visible: km.gelistirici; Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: parent.width - 6
                     text: _t("Geliştirici"); color: km.tema.iyi; elide: Text.ElideRight
                     font { pixelSize: 10; weight: Font.Bold; letterSpacing: 0.3 } }
                 Rectangle { Layout.alignment: Qt.AlignHCenter; width: 32; height: 1; color: km.tema.cizgi; Layout.margins: 6 }
-                Flickable {  // bölümler sığmazsa (büyük ölçek, kısa pencere) ray kayar; Ayarlar altta sabit
-                    Layout.fillWidth: true; Layout.fillHeight: true; contentHeight: sayfaRay.height; clip: true
+                Flickable {  // bölümler sığmazsa (büyük ölçek, kısa pencere) önce sıkışır, sonra kayar; Ayarlar altta sabit
+                    id: rayKay; objectName: "rayKay"
+                    Layout.fillWidth: true; Layout.fillHeight: true; contentHeight: w.raySirasi.length * adim; clip: true
+                    readonly property int tam: w.rayYazi ? 52 : 44
+                    readonly property int enAz: w.rayYazi ? 46 : 38
+                    readonly property int adim: Math.max(enAz, Math.min(tam + 6, Math.floor(height / Math.max(1, w.raySirasi.length))))
+                    readonly property real son: Math.max(0, contentHeight - height)
+                    readonly property int okUst: contentY > 1 ? 14 : 0        // okların yeri: düğmeler bunun altında kalmaz
+                    readonly property int okAlt: contentY < son - 1 ? 14 : 0
+                    function goster(i) { if (i >= 0) contentY = Math.max(0, Math.min(son, Math.max((i + 1.5) * adim - height, Math.min(contentY, (i - 0.5) * adim)))) }  // komşusunun yarısıyla
+                    function secilen() { goster(w.raySirasi.indexOf(w.secili)) }
+                    onSonChanged: secilen()
+                    Connections { target: w; function onSeciliChanged() { rayKay.secilen() } }
                     Teker {}
-                    Column {
-                        id: sayfaRay; width: parent.width; spacing: 6
-                        RayDugme { anchors.horizontalCenter: parent.horizontalCenter; hedef: "genel"; ad: _t("Genel"); yol: w.ikon.genel; kisayol: "Ctrl+1" }
-                        Repeater { model: w.sayfalar
-                                   RayDugme { anchors.horizontalCenter: parent.horizontalCenter; hedef: modelData.ad; ad: modelData.baslik; yol: modelData.ikon || ""
-                                              kisayol: index < 8 ? "Ctrl+" + (index + 2) : "" } }
+                    Repeater {
+                        model: w.bolumListesi
+                        RayDugme {
+                            readonly property real tasan: Math.max(rayKay.contentY + rayKay.okUst - y, y + height - rayKay.contentY - rayKay.height + rayKay.okAlt)  // görünür alanın dışında kalan boy
+                            x: (rayKay.width - width) / 2; y: index * rayKay.adim; height: Math.min(rayKay.tam, rayKay.adim)
+                            opacity: Math.max(0, Math.min(1, 1 - (tasan - 1) / 12)); visible: opacity > 0  // yarım düğme görünmez; yazılımsal çizici simgeyi kırpmıyor, Ayarlar'ın üstüne binerdi
+                            hedef: modelData.ad; ad: modelData.baslik; yol: modelData.ikon || ""; kisayol: index < 9 ? "Ctrl+" + (index + 1) : ""
+                        }
+                    }
+                    Repeater {  // o yönde bölüm varsa ok; tıklayınca iki düğme kayar
+                        model: [-1, 1]
+                        Item {
+                            required property int modelData
+                            parent: rayKay; x: 0; width: rayKay.width; height: 14; y: modelData < 0 ? 0 : rayKay.height - height
+                            visible: (modelData < 0 ? rayKay.okUst : rayKay.okAlt) > 0
+                            Ikon { anchors.centerIn: parent; boyut: 14; yol: modelData < 0 ? "M6 15l6 -6l6 6" : "M6 9l6 6l6 -6"; renk: km.tema.yazi }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: rayKay.contentY = Math.max(0, Math.min(rayKay.son, rayKay.contentY + modelData * 2 * rayKay.adim)) }
+                        }
                     }
                 }
                 RayDugme { Layout.alignment: Qt.AlignHCenter; hedef: "ayarlar"; ad: _t("Ayarlar"); yol: w.ikon.ayarlar; kisayol: "Ctrl+," }
@@ -138,7 +173,7 @@ ApplicationWindow {
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 18
             RowLayout {  // başlık satırı
-                Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 20; spacing: 8  // dar pencerede sığmayan göstergeler ⋯ içinde, sayfa genişlemez
+                Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: Math.max(20, (cerceve.boy + 2) / olcek.etkin); spacing: 8  // dar pencerede sığmayan göstergeler ⋯ içinde, sayfa genişlemez
                 Label { text: w.secili === "genel" ? _t("Genel") : w.secili === "ayarlar" ? _t("Ayarlar") : (w.acik || {}).baslik || ""
                         font { pixelSize: 22; weight: Font.ExtraBold } }
                 Label {  // Genel düzenleme kipinde ipucu; başlık satırında, bloklar aşağı itilmez
@@ -157,7 +192,7 @@ ApplicationWindow {
                 Dugme { visible: w.secili === "genel"; kucuk: true; ana: w.duzen; text: w.duzen ? _t("Bitti") : _t("Düzenle"); onClicked: w.duzen = !w.duzen }
                 Repeater {  // son işi hata veren eklentiler
                     model: km.hatalar
-                    Cip { metin: modelData; deger: "hata"; degerRenk: km.tema.kotu; kenar: km.tema.kotu }
+                    Cip { metin: modelData; deger: _t("hata"); degerRenk: km.tema.kotu; kenar: km.tema.kotu }
                 }
                 Item {  // üst çubuk göstergeleri: sığmayanlar (sondan) ⋯ açılır penceresinde
                     id: cipAlan
@@ -182,7 +217,7 @@ ApplicationWindow {
                             id: cipTasan; objectName: "cipTasan"; kucuk: true; text: "⋯"; anchors.verticalCenter: parent.verticalCenter
                             visible: cipAlan.genis.slice(cipAlan.sigan).some(x => x > 0); onClicked: cipMenu.open()
                             Popup {
-                                id: cipMenu; objectName: "cipMenu"; y: parent.height + 6; x: parent.width - width; padding: 8
+                                id: cipMenu; objectName: "cipMenu"; focus: true; y: parent.height + 6; x: parent.width - width; padding: 8
                                 background: Rectangle { color: km.tema.panel; border.color: km.tema.cizgi; radius: 12 }
                                 contentItem: Column {
                                     spacing: 6
@@ -222,7 +257,7 @@ ApplicationWindow {
             Flickable {
                 id: kaydir
                 Layout.fillWidth: true; Layout.fillHeight: true
-                contentHeight: icerik.height + (w.secili === "genel" ? 16 : 48); clip: true  // Genel tuvali kaymaz
+                contentHeight: icerik.height + (w.secili === "genel" ? 16 : 48); clip: !(w.secili === "genel" && w.duzen)  // Genel tuvali kaymaz; düzenlemede üst sıranın × düğmesi kırpılmasın
                 ScrollBar.vertical: ScrollBar {}
                 Teker {}
                 // Bölümler bir kez yüklenir ve bellekte kalır; geçiş yalnız görünürlüğü değiştirir (Ayarlar'ı yüklemek ~2 s, Genel
@@ -230,19 +265,23 @@ ApplicationWindow {
                 // yüklenir; yüklenmeden seçilen bölüm hemen (eşzamanlı) tamamlanır.
                 Item {
                     id: icerik
-                    readonly property Item item: (tekrar.itemAt(w.bolumListesi.findIndex(b => b.ad === w.secili) + 1) || { item: null }).item
+                    readonly property Item item: (tekrar.itemAt(tekrar.model.indexOf(w.secili)) || { item: null }).item
                     x: 16; width: kaydir.width - 32; height: item ? item.height : 0
                     opacity: gecis.saydam; transform: Translate { x: gecis.kayma }
                     Repeater {
                         id: tekrar
-                        model: ["ayarlar"].concat(w.bolumListesi.map(b => b.ad))  // dizin 0 Ayarlar, sonra ray sırası
+                        // sabit liste: bir bölüm gizlenip açılınca öbür sayfalar (Ayarlar dahil) baştan kurulmasın
+                        readonly property var hepsi: ["ayarlar", "genel"].concat(km.eklentiler.filter(e => e.sayfa).map(e => e.ad))
+                        model: hepsi
                         Loader {
                             required property string modelData
                             readonly property bool secik: w.secili === modelData
                             property bool goruldu: secik
                             onSecikChanged: if (secik) goruldu = true
                             // genişlik kurulurken verilir: arka planda kurulan bölüm 0 genişlikle yerleşmesin
-                            readonly property bool gerek: goruldu || w.onYukle
+                            readonly property bool kapali: w.gizli.includes(modelData)
+                            onKapaliChanged: if (kapali) { goruldu = false; source = "" }  // gizlenen bölüm bellekten çıkar
+                            readonly property bool gerek: (goruldu || w.onYukle) && !kapali
                             onGerekChanged: if (gerek && !item) setSource(modelData === "ayarlar" ? "Ayarlar.qml" : modelData === "genel" ? "Genel.qml"
                                   : (km.eklentiler.find(e => e.ad === modelData) || {}).yol + "/Bolum.qml", { width: width })
                             Component.onCompleted: gerekChanged()
@@ -255,8 +294,33 @@ ApplicationWindow {
         }
     }
 
+    property real adaBosluk: 0
+    property var adaKapali: []
+    Column {
+        z: 40; spacing: 10; visible: !w.acilis
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 20; bottomMargin: 20 + w.adaBosluk }
+        Repeater {
+            model: km.ayar["genel.ada"] === true ? (km.yuvalar.panel || []).filter(y => !w.gizli.includes(y.eklenti)) : []
+            Loader {
+                id: ay
+                readonly property bool surer: !!item && item.goster && item.ada
+                source: modelData.url; width: ada.width; height: visible ? ada.height : 0; visible: surer && !w.adaKapali.includes(modelData.anahtar)
+                onSurerChanged: if (!surer) w.adaKapali = w.adaKapali.filter(x => x !== modelData.anahtar)
+                Ada {
+                    id: ada; objectName: "ada_" + modelData.eklenti; z: 1
+                    readonly property var i: ay.item || {}
+                    vurgu: i.renk ?? km.tema.serin; oran: i.adaOran ?? -1; ad: i.ad || ""; deger: i.deger || ""
+                    ikon: i.ikon || (km.eklentiler.find(e => e.ad === modelData.eklenti) || {}).ikon || ""
+                    onBas: if (i.git) w.git(i.git)
+                    dugmeler: [{ ad: i.dugmeAd || _t("Durdur"), yol: i.dugme || "", is: () => ay.item.bas() },
+                               { ad: _t("Gizle"), yol: "M6 6l12 12M18 6L6 18", is: () => w.adaKapali = w.adaKapali.concat([modelData.anahtar]) }]
+                }
+            }
+        }
+    }
+
     Popup {  // uygulama ızgarası: gizlenenler dahil bütün bölümler
-        id: baslatici; objectName: "baslatici"
+        id: baslatici; objectName: "baslatici"; focus: true  // odak olmadan Esc kapatmaz
         x: w.ust ? 8 : 88; y: w.ust ? sekmeler.y + sekmeler.height + 6 : 70; modal: true; padding: 16
         Overlay.modal: Rectangle { color: km.tema.ortu }
         background: Rectangle { color: km.tema.panel; border.color: km.tema.cizgi; radius: 20 }
@@ -275,7 +339,8 @@ ApplicationWindow {
                         Label { text: modelData.baslik; anchors.horizontalCenter: parent.horizontalCenter
                                 font { pixelSize: 12; weight: Font.DemiBold } }
                     }
-                    MouseArea { id: fare2; anchors.fill: parent; hoverEnabled: true; onClicked: w.git(modelData.ad) }
+                    MouseArea { id: fare2; anchors.fill: parent; hoverEnabled: true; onClicked: if (km.bolumler.includes(modelData.ad)) w.git(modelData.ad)
+                                                 else { w.git("ayarlar"); icerik.item.ac("bolumler") } }  // gizli bölüm: açılacağı yere götür
                 }
             }
         }

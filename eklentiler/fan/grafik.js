@@ -14,7 +14,7 @@ function rgba(h, a) { const n = parseInt(String(h).slice(1), 16); return "rgba("
 function metin(c, t, x, y, hiza, renk) { c.fillStyle = renk; c.textAlign = hiza || "left"; c.fillText(t, x, y) }
 function cizgi(c, x1, y1, x2, y2, renk) { c.strokeStyle = renk; c.lineWidth = 1; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke() }
 function yazi(c, tm) { c.font = "11px " + tm.mono; c.textBaseline = "alphabetic" }
-function sureAd(s) { return s >= 120 ? String(s / 60).replace(".", _t(",")) + _t(" dk") : s + _t(" sn") }
+function sureAd(s) { return s >= 120 ? _t("{n} dk").replace("{n}", String(s / 60).replace(".", Qt.locale(_yerel).decimalPoint)) : _t("{n} sn").replace("{n}", s) }
 
 // Canlı grafik. d: durum (seri {kimlik: [değer|null]}, nokta, sure); dolgu: çizgi altı hafif dolgu.
 // Sol eksen 0-100 (% ve °C aynı ölçek); RPM serisi seçiliyse sağ eksen 0-8000 RPM (aynı yüksekliğe normalleştirilir).

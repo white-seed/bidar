@@ -15,7 +15,8 @@ Button {
     Keys.onEnterPressed: clicked()
     transform: Translate { y: d.down ? 10 : 0; Behavior on y { NumberAnimation { duration: 100 } } }
     contentItem: Label {
-        text: d.text.toLocaleUpperCase(Qt.locale(km.yerel)); font: d.font;  // Türkçe büyük harf: i → İ horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        text: d.text.toLocaleUpperCase(Qt.locale(km.yerel)); font: d.font  // Türkçe büyük harf: i → İ
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         color: d.hovered || d.down || d.visualFocus ? km.tema.anaYazi : km.tema.yazi
         Behavior on color { ColorAnimation { duration: 500 } }
     }

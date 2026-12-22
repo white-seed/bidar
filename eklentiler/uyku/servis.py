@@ -18,6 +18,15 @@ KARART_X11 = ["xset", "dpms", "force", "off"]  # öbür X11 masaüstleri
 # Yalnız fare/tuşla kendiliğinden geri açılan yollar: sway/Hyprland'ın dpms off'u açılmaz, GNOME Wayland doğrulanmadı.
 
 
+def _kararir():
+    """Ekranı kapatmanın güvenli yolu var mı (panelde "Ekranı kapat" düğmesi buna göre görünür)."""
+    return bool("KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").upper() and shutil.which(KARART[0])
+                or os.environ.get("XDG_SESSION_TYPE") == "x11" and shutil.which(KARART_X11[0]))
+
+
+KARARIR = _kararir()
+
+
 def _karart(ctx):
     """Ekranı kapatır (DPMS); bu oturumda güvenli yol yoksa hata karta ve olay kaydına düşer, bilgisayar yine uyanık kalır.
     kscreen-doctor yalnız KDE'de (başka masaüstünde kurulu olsa da çalışmaz)."""
@@ -27,7 +36,7 @@ def _karart(ctx):
         _calistir(ctx, KARART_X11)
     else:
         _s["hata"] = dil.t("Ekran karartma bu masaüstünde desteklenmiyor; bilgisayar yine uyanık kalır")
-        ctx.olay("hata", {"e": "ekran karartma bu masaüstünde desteklenmiyor"})
+        ctx.olay("hata", {"e": "ekran karartma bu masaüstünde desteklenmiyor"})  # ceviri: yok (olay günlüğü)
 try:
     UYUTABILIR = "mem" in Path("/sys/power/state").read_text().split()
 except OSError:
@@ -66,7 +75,7 @@ def _uyut(ctx, k):
     def bekle():
         e = p.communicate()[1].strip()
         if p.returncode:
-            _hatalar.put((k, e or f"çıkış kodu {p.returncode}"))
+            _hatalar.put((k, e or dil.t("çıkış kodu {n}").format(n=p.returncode)))
     threading.Thread(target=bekle, daemon=True).start()
 
 
@@ -78,14 +87,15 @@ def _kilit(ctx, acik):
 
 def _birak(ctx, hep=False):
     """Oturumun kilidini bırakır; hep: köşe panelinden açılmış süresiz kilit de (karttaki Durdur)."""
-    if _s["kilit"] or hep and _ek()._calisiyor():
+    if _s["kilit"] and not _s.get("onceden") or hep and _ek()._calisiyor():
         _kilit(ctx, False)
     _s["kilit"] = False
+    _s["onceden"] = _ek()._calisiyor()  # süresiz "Ekran açık" oturumdan önce de vardı: oturum bitince o kalır
 
 
 def _durum(d, **y):
     d = {"bitis": None, "eylem": "uyut", "ekran": "normal", "bas": None, "toplam": 0, "karart": None, **d, **y}
-    return {**d, "kilit": _ek()._calisiyor(), "uyutabilir": UYUTABILIR, "hata": _s["hata"]}
+    return {**d, "kilit": _ek()._calisiyor(), "uyutabilir": UYUTABILIR, "kararir": KARARIR, "hata": _s["hata"]}
 
 
 def _bos(d):
@@ -158,6 +168,9 @@ def guncelle(ctx):
 def komut(ctx, c, a=None):
     d, a = _durum(ctx.durum), a if isinstance(a, dict) else {}
     _s.pop("ilk", None)  # komut geldiyse oturum bu süreçte kuruldu: yeniden başlama denetimi gerekmez
+    if c == "karart":  # yalnız ekran, 1 sn sonra: tıklayan elin son oynaması ekranı geri açmasın
+        t = threading.Timer(1, _karart, (ctx,)); t.daemon = True; t.start()
+        return d
     if c == "baslat":  # a: {"dk": 0 süresiz, üst sınır yok, "eylem": uyut|kapat|yok, "ekran": acik|karar|normal (yoksa normal)}
         ekran = a.get("ekran") if a.get("ekran") in EKRAN else "normal"
         eylem = a.get("eylem") if a.get("eylem") in (*KOMUT, "yok") else "uyut"

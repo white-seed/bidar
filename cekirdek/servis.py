@@ -16,14 +16,14 @@ GELISTIRICI = os.environ.get("KM_GELISTIRICI") == "1"
 KIMLIK = os.environ.get("KM_KIMLIK", "").strip().lower()
 if not re.fullmatch(r"[a-z0-9-]{0,20}", KIMLIK):
     sys.exit(f"KM_KIMLIK geçersiz: {KIMLIK!r} (küçük harf, rakam, tire)")
-AD = "Bîdâr" + (f" {KIMLIK.replace('-', ' ').title()}" if KIMLIK else " Geliştirici" if GELISTIRICI else "")  # görünen ad tek yerde; metinler ek almayacak biçimde yazılır
+AD = "Bîdâr" + (f" {KIMLIK.replace('-', ' ').title()}" if KIMLIK else " Geliştirici" if GELISTIRICI else "")  # görünen ad tek yerde; metinler ek almayacak biçimde yazılır. ceviri: yok (ürün adı)
 # Platformdan bağımsız kimlik (kısa, ASCII, platform eki yok): veri klasörü, soket, kilit, .desktop/app_id ve simge adı bundan
 # türer. ESKI_KLASOR: geliştirici kopyasının eskiden kullandığı "bidar"; ilk açılışta bir kez yeni ada kopyalanır (tasi).
 # menü ve oturum kaydı aynı kopyayı aynı kipte açsın
 ORTAM = "env " + " ".join(([f"KM_KIMLIK={KIMLIK}"] if KIMLIK else []) + (["KM_GELISTIRICI=1"] if GELISTIRICI else [])) + " " \
     if KIMLIK or GELISTIRICI else ""
 KLASOR, ESKI_KLASOR = (f"bidar-{KIMLIK}", None) if KIMLIK else ("bidar-gelistirici", "bidar") if GELISTIRICI else ("bidar", None)
-SURUM = "0.1.0"
+SURUM = "0.2.0"
 DEPO = "https://github.com/white-seed/bidar"  # kaynak kod, atıflar (THIRD-PARTY.md) ve geri bildirim (Issues)
 KOK = Path(__file__).resolve().parent.parent
 VERI = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / KLASOR
@@ -35,7 +35,11 @@ OTOBASLAT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / f
 GENEL = {"genel.tema": "sistem", "genel.temaKoyu": "koyu", "genel.temaAcik": "acik", "genel.temaSiyah": "siyah", "genel.konum": "", "genel.oturum": False, "genel.tepsi": False,
          "genel.arayuz": "standart", "genel.gizli": [], "genel.ustcubukGizli": [], "genel.bloklar": None, "genel.ayarSayfasi": "", "genel.olcek": 1.0,
          "genel.animasyon": True,  # bölüm geçişi, yumuşak kaydırma ve sınırda esneme (sistemde animasyonlar kapalıysa yine kapalı)
+         "genel.acilis": True,  # pencere ilk açılınca logo geçişi
+         "genel.masaustu": [],  # masaüstündeki bloklar: [{k, ad: kalıp, x, y}]; x, y yoksa ilk boş yer (Masaustu.qml)
+         "genel.ada": False,  # dinamik adada Pomodoro dışındaki süren işler de görünsün (Ana.qml)
          "genel.bolumler": "sol", "genel.panelGizli": [],
+         "genel.gelistirici": False,  # geliştirici kipi: "deneysel" eklentiler de yüklenir (Ayarlar › Sistem); veri klasörünü değiştirmez
          "genel.rayYazi": True,  # sol rayda bölüm adları; kapalıyken yalnız simge (ad ipucunda)  # bölümler solda ray ya da üstte sekme; köşe panelinde gizlenen satırlar ("eklenti/Ad")
          # kurulum sihirbazı: ilk açılışta False yazar, bitince True (varsayılan True: sihirbazdan önceki kurulumlar sorulmaz)
          "genel.kuruldu": True,
@@ -111,18 +115,42 @@ def calisma_hazirla():
     CALISMA.chmod(0o700)
 
 
+def deneysel_acik():
+    if GELISTIRICI:
+        return True
+    try:
+        return ayar_oku().get("genel.gelistirici") is True
+    except (OSError, ValueError):
+        return False
+
+
+def bildirim_denetle(m):
+    """eklenti.json alanlarının türü: tek hatalı eklenti (ör. "sira": "80") uygulamanın tamamını düşürmesin, yalnız o atlansın."""
+    if not isinstance(m, dict):
+        raise ValueError("eklenti.json bir nesne ({...}) olmalı")
+    for k, tur in (("sira", (int, float)), ("ayarlar", dict), ("bloklar", dict), ("gerekir", list), ("baslik", str), ("aciklama", str),
+                   ("ikon", str), ("kurulum", dict), ("ayarSayfalari", dict)):
+        if k in m and (not isinstance(m[k], tur) or isinstance(m[k], bool)):
+            raise ValueError(f'"{k}" alanının türü yanlış')
+    if not all(isinstance(b, dict) for b in m.get("bloklar", {}).values()):
+        raise ValueError('"bloklar" içindeki her değer bir nesne olmalı')
+    return m
+
+
 def eklentiler():
     """Bu cihaza uygun eklentiler, sırayla: {ad: {..eklenti.json.., "yol": str}}. Bozuk eklenti atlanır."""
-    out = {}
+    out, deneysel = {}, deneysel_acik()
     for f in KOK.glob("eklentiler/*/eklenti.json"):
         try:
-            m = json.loads(f.read_text())
+            m = bildirim_denetle(json.loads(f.read_text()))
         except (OSError, ValueError) as e:
             print(f"eklenti atlandı: {f.parent.name}: {e}", file=sys.stderr)
             continue
         if m.get("yalniz_bilgisayar") and CIHAZ != "pc":
             continue
         if m.get("yalniz_gelistirici") and not GELISTIRICI:  # geliştiricinin kendi donanımı/deneyi: yayında yüklenmez
+            continue
+        if m.get("deneysel") and not deneysel:  # herkesin açabildiği denemeler: Ayarlar › Sistem › Geliştirici kipi
             continue
         if not re.fullmatch(r"[a-z][a-z0-9_]*", f.parent.name) or f.parent.name in ("genel", "ayar", "ayarlar"):
             # ad ayar ad alanının ("<ad>.<anahtar>") ve bölüm adlarının parçası: nokta, büyük harf ve ayrılmış adlar çakışır
@@ -141,6 +169,13 @@ def uygun(eski, v):
     if eski is None:  # yalnız genel.bloklar: liste ya da boş
         return v is None or isinstance(v, list)
     return type(eski) is type(v) or sayi(eski) and sayi(v)
+
+
+def hep_acik(ayar, masa=True):
+    """masa: bu masaüstünde blok gösterilebiliyor mu. Pencere kapalıyken de görünen bir şey var mı: masaüstünde blok ya da eklentinin tepsi simgesi (`<eklenti>.tepsi`)."""
+    gizli = ayar.get("genel.gizli") or []  # gizlenen eklentinin bloğu da simgesi de çizilmez
+    return masa and any(b["k"].split("/")[0] not in gizli for b in ayar.get("genel.masaustu") or [] if isinstance(b, dict) and isinstance(b.get("k"), str)) \
+        or any(v is True and k[:-6] not in gizli for k, v in ayar.items() if k.endswith(".tepsi") and k != "genel.tepsi")
 
 
 def tamla(v):
@@ -188,8 +223,12 @@ class Servis:
         if not arayuz_dosyasi(self.ayar["genel.arayuz"]):
             self.ayar["genel.arayuz"] = "standart"  # kaldırılmış arayüz (ör. eski "kompakt"): standarda düş
         self.yetim = {k: v for k, v in kayitli.items() if k not in self.ayar}  # çıkarılan eklentinin ayarı, geri gelirse kaybolmasın
-        self.kalici = {k: v for k, v in oku("durum").items() if k in self.mod}  # kaldırılan eklentinin eski durumu taşınmaz
+        durum = oku("durum")
+        self.kalici = {k: v for k, v in durum.items() if k in self.mod}  # kaldırılan eklentinin eski durumu taşınmaz
+        # klasörü duran ama şu an yüklenmeyen eklentinin (geliştirici kipi kapalı, bozuk eklenti.json) verisi dosyada kalsın
+        self.durum_yetim = {k: v for k, v in durum.items() if k not in self.mod and (KOK / "eklentiler" / k).is_dir()}
         self.durum, self.istemci, self.kodlar, self.isler = dict(self.kalici), set(), {}, set()
+        self.gizli = set()  # bağlı ama penceresi görünmeyen (tepside duran) istemciler
         self.kilit, self.uyandir = {}, {}  # eklenti başına: guncelle ile komut birbirinin sonucunu ezmesin
         self.kayit_kilit = threading.Lock()
         self.kayit = kayit = VERI / f"olaylar-{socket.gethostname()}.jsonl"
@@ -209,11 +248,16 @@ class Servis:
         if yarim:
             self.olaylar.write("\n")
 
+    @property
+    def bakan(self):
+        """Ekranda görünen bir pencere ya da panel var mı; yoksa yalnız gösterim için yapılan işler durur."""
+        return bool(self.istemci - self.gizli)
+
     def yayinla(self, mesaj):
         satir = (json.dumps(mesaj, ensure_ascii=False) + "\n").encode()
         for w in list(self.istemci):
             if w.transport.get_write_buffer_size() > 1 << 20:  # okumayan pencere belleği şişirmesin
-                w.close()
+                w.transport.abort()  # close() tamponun boşalmasını bekler: donmuş pencerede hiç bitmez
                 self.istemci.discard(w)
             else:
                 w.write(satir)
@@ -229,19 +273,25 @@ class Servis:
         if isinstance(eski, (int, list)) and not isinstance(eski, bool):
             v = tamla(v)  # QML sayıları double gelir (iç içe listelerde de, ör. fan eğrisi)
         if eski is ... or not uygun(eski, v) or k == "genel.arayuz" and not arayuz_dosyasi(v):  # arayüz adı kod yolu seçer
-            print(f"ayar reddedildi: {k}={v!r} (varsayılan {eski!r})", file=sys.stderr)
+            print(f"ayar reddedildi: {k} ({'bilinmeyen anahtar' if eski is ... else f'{type(v).__name__}, beklenen {type(eski).__name__}'})", file=sys.stderr)  # değer yazılmaz: servis.log'a kişisel veri düşmesin
             if w and eski is not ...:  # gönderen arayüz yanlış değeri göstermesin: geçerli değeri geri yaz
                 w.write((json.dumps({"ayar": {k: eski}}, ensure_ascii=False) + "\n").encode())
             return
         if eski == v:
             return
+        try:  # önce disk: yazılamayan değer bellekte geçerli görünmesin
+            yaz_atomik(VERI / "ayar.json", {**self.yetim, **self.ayar, k: v})
+        except OSError as e:
+            print(f"ayar yazılamadı: {k}: {e!r}", file=sys.stderr)
+            if w:
+                w.write((json.dumps({"ayar": {k: eski}}, ensure_ascii=False) + "\n").encode())
+            return
         self.ayar[k] = v
         self.olay("ayar", "degisti", {k: v})
-        yaz_atomik(VERI / "ayar.json", {**self.yetim, **self.ayar})
         if k in ("genel.dil", "genel.ulke"):
             dil.yukle(dil.sec({**self.yetim, **self.ayar}))
-        if k == "genel.oturum":
-            self.otobaslat(v)
+        if k in ("genel.oturum", "genel.masaustu", "genel.gizli") or k.endswith(".tepsi"):
+            self.otobaslat(self.ayar["genel.oturum"])
         self.yayinla({"ayar": {k: v}})
         for ad, uyan in self.uyandir.items():  # ayarı değişen eklenti (konumda hepsi) beklemeden yenilensin
             if k.startswith(f"{ad}.") or k == "genel.konum":
@@ -253,7 +303,7 @@ class Servis:
                 return OTOBASLAT.unlink(missing_ok=True)
             OTOBASLAT.parent.mkdir(parents=True, exist_ok=True)
             OTOBASLAT.write_text(f"[Desktop Entry]\nType=Application\nName={AD} servisi\n"
-                                 f"Exec={ORTAM}\"{sys.executable}\" \"{KOK / 'km.py'}\" servis\nNoDisplay=true\n")
+                                 f"Exec={ORTAM}\"{sys.executable}\" \"{KOK / 'km.py'}\" {'--tepsi' if hep_acik(self.ayar) else 'servis'}\nNoDisplay=true\n")
         except OSError as e:
             print(f"oturumda başlat: {e!r}", file=sys.stderr)
 
@@ -268,7 +318,7 @@ class Servis:
             p = {k: veri.get(k) for k in anahtar}
             if p != self.kalici.get(ad):
                 self.kalici[ad] = p
-                yaz_atomik(VERI / "durum.json", self.kalici)
+                yaz_atomik(VERI / "durum.json", {**self.durum_yetim, **self.kalici})
         self.yayinla({"durum": {ad: veri}})
 
     def calistir_guvenli(self, ad, is_, *a):
@@ -291,7 +341,7 @@ class Servis:
     async def dongu(self, ad, kod):
         uyan = self.uyandir[ad] = asyncio.Event()
         while True:
-            if getattr(kod, "YALNIZ_PENCERE", False) and not self.istemci:  # yalnız gösterim verisi: pencere yokken uyu
+            if getattr(kod, "YALNIZ_PENCERE", False) and not self.bakan:  # yalnız gösterim verisi: pencere yokken uyu
                 await uyan.wait(); uyan.clear()
                 continue
             uyan.clear()  # tur sürerken gelen ayar/komut uyandırması silinmesin: tur başında temizlenir
@@ -319,7 +369,7 @@ class Servis:
 
     async def baglanti(self, r, w):
         try:
-            w.write((json.dumps({"durum": self.durum, "ayar": self.ayar, "eklentiler": list(self.mod)},
+            w.write((json.dumps({"durum": self.durum, "ayar": self.ayar, "eklentiler": list(self.mod), "surum": SURUM},
                                 ensure_ascii=False) + "\n").encode())
             self.istemci.add(w)
             for uyan in self.uyandir.values():  # pencere açıldı: YALNIZ_PENCERE eklentileri hemen tazelensin
@@ -329,6 +379,13 @@ class Servis:
                     i = json.loads(satir)
                     if i.get("op") == "ayar":
                         self.ayarla(str(i["k"]), i.get("v"), w)
+                    elif i.get("op") == "gorunur":  # pencere tepsiye gizlendi ya da yeniden açıldı
+                        if i.get("v") is False:
+                            self.gizli.add(w)
+                        elif w in self.gizli:
+                            self.gizli.discard(w)
+                            for uyan in self.uyandir.values():
+                                uyan.set()
                     elif i.get("op") == "yeniden":  # pencere farklı eklenti kümesi görüyor: kapan, pencere yenisini başlatır
                         self.dur.set()
                     elif i.get("op") == "komut" and (kod := self.kodlar.get(i.get("m"))) and hasattr(kod, "komut"):
@@ -341,6 +398,7 @@ class Servis:
             pass
         finally:
             self.istemci.discard(w)
+            self.gizli.discard(w)
             w.close()
 
     async def calistir(self):
@@ -357,9 +415,9 @@ class Servis:
                 await asyncio.sleep(0.1)
         # SIGTERM/SIGINT ya da pencerenin "yeniden" isteği: düzgün kapan, kapat() işleri çalışsın. Soketten önce: erken gelen
         # "yeniden" de karşılansın
-        self.dur = asyncio.Event()
+        self.dur, self.dongular = asyncio.Event(), []
         SOKET.unlink(missing_ok=True)
-        sunucu = await asyncio.start_unix_server(self.baglanti, path=str(SOKET))  # önce soket: yavaş eklenti pencereyi bekletmesin
+        sunucu = await asyncio.start_unix_server(self.baglanti, path=str(SOKET), limit=16 << 20)  # önce soket: yavaş eklenti pencereyi bekletmesin; limit: uzun not tek satırda sığsın (varsayılan 64 KB)
         os.chmod(SOKET, 0o600)
         for ad, m in self.mod.items():
             dosya = Path(m["yol"]) / "servis.py"
@@ -374,14 +432,16 @@ class Servis:
                 continue
             self.kodlar[ad] = kod
             if hasattr(kod, "guncelle"):
-                asyncio.create_task(self.dongu(ad, kod))
+                self.dongular.append(asyncio.create_task(self.dongu(ad, kod)))
         self.otobaslat(self.ayar["genel.oturum"])  # autostart dosyası ayarla uyuşsun
         for s in (signal.SIGTERM, signal.SIGINT):
             asyncio.get_running_loop().add_signal_handler(s, self.dur.set)
         async with sunucu:
             await self.dur.wait()
-            for w in list(self.istemci):  # bağlı pencere varken kapanış asılı kalmasın
-                w.close()
+            for g in self.dongular:  # kapanış sürerken durum.json'a yeni tur yazmasın
+                g.cancel()
+            for w in list(self.istemci):  # bağlı (donmuş olabilir) pencere varken kapanış asılı kalmasın
+                w.transport.abort()
         for ad, kod in self.kodlar.items():
             if hasattr(kod, "kapat"):  # eklentinin süren turu bitince (kilit) ve en çok 3 sn: asılı kanca kilidi tutmasın
                 try:

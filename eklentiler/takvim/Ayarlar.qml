@@ -66,7 +66,7 @@ ColumnLayout {
         goster: km.gelistirici && a.bu("baglanti"); baslik: _t("Not kasası (isteğe bağlı)")  // deneysel: betik biçimi belgelenmedi
         AyarSatiri {
             baslik: _t("Betik")
-            aciklama: a.t.kasa ? _t("● Bağlı: ") + a.t.kasa : _t("Kapalı. Kendi not betiğin varsa tam yolunu yaz; betik `--json` ile bugünün bloklarını verir. Yoksa boş bırak.")
+            aciklama: a.t.kasa ? _t("● Bağlı: {yol}").replace("{yol}", () => a.t.kasa) : _t("Kapalı. Kendi not betiğin varsa tam yolunu yaz; betik `--json` ile bugünün bloklarını verir. Yoksa boş bırak.")
             alta: true
             TextField {
                 id: kasa; Layout.fillWidth: true; selectByMouse: true; onAccepted: kasaBagla.tikla()

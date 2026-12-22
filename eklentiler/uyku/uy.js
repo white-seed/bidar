@@ -15,19 +15,24 @@ const IKON = {
 function iki(n) { return String(n).padStart(2, "0") }
 function sure(t) { return (t >= 3600 ? Math.floor(t / 3600) + ":" + iki(Math.floor(t / 60) % 60) : iki(Math.floor(t / 60))) + ":" + iki(t % 60) }
 function saat(sn) { const d = new Date(sn * 1000); return iki(d.getHours()) + ":" + iki(d.getMinutes()) }
-function dk(m) { return m === 0 ? _t("süresiz") : m >= 60 && m % 60 === 0 ? m / 60 + _t(" sa") : m > 60 ? Math.floor(m / 60) + _t(" sa ") + m % 60 + _t(" dk") : m + _t(" dk") }
+function dk(m) {
+    if (m === 0) return _t("süresiz")
+    if (m < 60) return _t("{d} dk").replace("{d}", m)
+    return (m % 60 ? _t("{s} sa {d} dk") : _t("{s} sa")).replace("{s}", Math.floor(m / 60)).replace("{d}", m % 60)
+}
 function ekranAd(e) { return _t(e === "acik" ? "ekran açık" : e === "karar" ? "ekran kararır" : "ekran her zamanki gibi") }
 // başlamadan: "ekran kararır · 40 dk sonra uyur"
 function ozet(e, m, eylem) {
     if (m === 0) return ekranAd(e) + " · " + _t("süresiz")
-    return ekranAd(e) + " · " + dk(m) + _t(eylem === "yok" ? ", sonra normale döner" : eylem === "uyut" ? " sonra uyur" : " sonra kapanır")
+    return ekranAd(e) + " · " + _t(eylem === "yok" ? "{sure}, sonra normale döner" : eylem === "uyut" ? "{sure} sonra uyur" : "{sure} sonra kapanır")
+        .replace("{sure}", dk(m))
 }
 // çalışırken: "Ekran kapalı · <b>21:40</b>'ta uyur"
 function calisan(e, bitis, eylem) {
     const b = _t(e === "acik" ? "Ekran açık" : e === "karar" ? "Ekran kapalı" : "Ekran her zamanki gibi")
     if (!bitis) return b + " · <b>" + _t("süresiz") + "</b>"
-    const ne = eylem === "yok" ? "normale döner" : eylem === "uyut" ? "uyur" : "kapanır"
-    if (_dil !== "tr") return b + " · " + _t(ne) + " <b>" + saat(bitis) + "</b>"  // ör. "sleeps at 21:40"
+    const ne = eylem === "yok" ? "normale döner" : eylem === "uyut" ? "uyur" : "kapanır"  // ceviri: yok (yalnız Türkçe dalda; öbür diller aşağıda bağlamlı anahtarla)
+    if (_dil !== "tr") return b + " · " + (eylem === "yok" ? _t("normale döner", "saat") : eylem === "uyut" ? _t("uyur", "saat") : _t("kapanır", "saat")) + " <b>" + saat(bitis) + "</b>"  // ör. "sleeps at 21:40"
     return b + " · <b>" + B.Dil.de(saat(bitis)).replace("'", "</b>'") + " " + ne
 }
 function ekranlar(saf) { return [["acik", _t("Açık kalsın")], ["karar", _t("Kararsın")]].concat(saf ? [["normal", _t("Dokunma")]] : []) }

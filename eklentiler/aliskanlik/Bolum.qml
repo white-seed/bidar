@@ -54,7 +54,7 @@ GridLayout {
                 Layout.fillWidth: true; spacing: 8
                 Label { text: A.gunMetni(k.gun, b.d.gun); font.pixelSize: 13; Layout.preferredWidth: 90 }
                 Isaret { a: k.a; gun: k.gun; v: k.v }
-                Dugme { text: k.v === -1 ? _t("Atlamayı kaldır") : "Atla"; kucuk: true
+                Dugme { text: k.v === -1 ? _t("Atlamayı kaldır") : _t("Atla"); kucuk: true
                         onClicked: km.komut("aliskanlik", "isaretle", {id: k.a.id, gun: k.gun, v: k.v === -1 ? null : -1}) }
                 Item { Layout.fillWidth: true }
                 Dugme { text: _t("Düzenle"); kucuk: true; onClicked: b.duzen = k.a.id }

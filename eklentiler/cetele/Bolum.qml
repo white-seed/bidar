@@ -18,17 +18,21 @@ GridLayout {
     readonly property int sinir: { const x = String(km.ayar["cetele.sinir"] || "04:00").split(":"); return (+x[0] || 0) * 60 + (+x[1] || 0) }
     readonly property real simdi: w.an.getTime() / 1000
     property string donem: "hafta"
+    readonly property var gunKisa: [1, 2, 3, 4, 5, 6, 0].map(g => Qt.locale(km.yerel).dayName(g, Locale.ShortFormat))  // Pzt..Paz
     readonly property bool dar: width < 1000  // ikili kartlar yan yana sığmıyor: alt alta
     columns: 12; columnSpacing: 14; rowSpacing: 14
     function renk(ad) { return J.renk(ad, konular, km.tema) }
     function oynat(ad) {
         if (pomoKip) {
             if (p.bitis && p.konu === ad) km.komut("pomodoro", "durdur")
-            else { km.komut("pomodoro", "konu", ad); km.komut("pomodoro", "baslat") }
+            else {  // süren odakta yalnız konu değişir (tur sürer); molada ya da boştayken odak başlar
+                km.komut("pomodoro", "konu", ad)
+                if (!p.bitis || p.faz !== "odak") km.komut("pomodoro", "baslat", "odak")
+            }
         } else km.komut("cetele", c.calisan === ad ? "durdur" : "baslat", { konu: ad })
     }
     function odakAc() {  // seçili sayaç: Pomodoro kipinde Pomodoro, değilse Çetele kronometresi
-        if (pomoKip) { if (!p.bitis) { if (c.son) km.komut("pomodoro", "konu", c.son); km.komut("pomodoro", "baslat") } }
+        if (pomoKip) { if (!p.bitis) { if (c.son) km.komut("pomodoro", "konu", c.son); km.komut("pomodoro", "baslat", "odak") } }
         else if (!c.calisan && c.son) km.komut("cetele", "baslat")
         odak.open()
     }
@@ -73,7 +77,7 @@ GridLayout {
             Layout.fillWidth: true; spacing: 8
             Seg {
                 visible: !!km.durum.pomodoro
-                secenekler: [["kronometre", _t("Kronometre")], ["pomodoro", _t("Pomodoro ") + (km.ayar["pomodoro.odak"] || 25) + "/" + (km.ayar["pomodoro.kisa"] || 5)]]
+                secenekler: [["kronometre", _t("Kronometre")], ["pomodoro", _t("Pomodoro {odak}/{kisa}").replace("{odak}", km.ayar["pomodoro.odak"] || 25).replace("{kisa}", km.ayar["pomodoro.kisa"] || 5)]]
                 secili: cs.pomoKip ? "pomodoro" : "kronometre"; onSecildi: v => km.ayarla("cetele.sayac", v)
             }
             Flow {  // sağa yaslı; sığmazsa alt satıra geçer (sağdan sola: ilk öğe en sağda)
@@ -186,7 +190,7 @@ GridLayout {
                     readonly property int i: sat * 6 + sut
                     readonly property string dol: sut < 0 ? "" : (cs.d.dolgu || [])[i] || ""
                     readonly property string cer: sut < 0 ? "" : (cs.d.cerceve || [])[i] || ""
-                    readonly property bool an: sut >= 0 && cs.d.gun_bas && Math.floor((cs.simdi - cs.d.gun_bas) / 600) === i
+                    readonly property bool an: sut >= 0 && !!cs.d.gun_bas && Math.floor((cs.simdi - cs.d.gun_bas) / 600) === i
                     Layout.fillWidth: sut >= 0; Layout.preferredWidth: sut < 0 ? 30 : 1; implicitHeight: 14
                     Label { visible: parent.sut < 0; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                             text: J.iki((Math.floor(cs.sinir / 60) + parent.sat) % 24); color: km.tema.soluk; font { family: km.tema.mono; pixelSize: 11 } }
@@ -214,7 +218,7 @@ GridLayout {
             Repeater {
                 model: cs.d.planlar || []
                 Hap { textFormat: Text.PlainText; renk: cs.renk(modelData.konu)
-                      text: modelData.konu + " " + modelData.bas + "–" + modelData.bit + " · " + (modelData.gunler ? modelData.gunler.map(g => ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)[g]).join(" ") : modelData.gun.slice(5)) + "  ×"
+                      text: modelData.konu + " " + modelData.bas + "–" + modelData.bit + " · " + (modelData.gunler ? modelData.gunler.map(g => cs.gunKisa[g]).join(" ") : modelData.gun.slice(5)) + "  ×"
                       MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: km.komut("cetele", "plan_sil", { id: modelData.id }) } }
             }
             Dugme { kucuk: true; text: _t("+ Plan"); onClicked: form.ac("plan", null) }
@@ -230,7 +234,7 @@ GridLayout {
         readonly property var o: ((cs.d.donem || {})[cs.donem]) || {}
         readonly property bool hafta: cs.donem === "hafta"
         // çubuklar: haftada 7 gün, ayda ayın günleri; bugünün süren oturumu canlı eklenir
-        readonly property var cubuklar: hafta ? (cs.d.hafta || []).map((g, i) => ({ gun: g.gun, konular: g.konular, etiket: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)[i] }))
+        readonly property var cubuklar: hafta ? (cs.d.hafta || []).map((g, i) => ({ gun: g.gun, konular: g.konular, etiket: cs.gunKisa[i] }))
                                               : ((cs.d.ay || {}).konular || []).map((k, i) => ({ gun: cs.d.ay.bas.slice(0, 8) + J.iki(i + 1), konular: k, etiket: (i + 1) % 5 && i ? "" : String(i + 1) }))
         readonly property var gunler: cubuklar.map(g => Object.keys(g.konular).reduce((a, k) => a + g.konular[k], 0))
         readonly property real canliEk: cs.c.toplam - (((cs.d.donem || {}).gun || {}).toplam || 0)
@@ -291,12 +295,13 @@ GridLayout {
         s: cs.dar ? 12 : 5; hap: _t("yoğunlaştıkça çok çalışılmış")
         readonly property var a: cs.d.ay || { bas: "2000-01-01", gunler: [] }
         readonly property date bas: new Date(a.bas + "T00:00:00")
-        readonly property int bos: (bas.getDay() + 6) % 7
+        readonly property int ilk: Qt.locale(km.yerel).firstDayOfWeek  // haftanın ilk günü yerelden (0 = Pazar)
+        readonly property int bos: (bas.getDay() - ilk + 7) % 7
         readonly property real en: Math.max(cs.hedef, ...a.gunler, 1)
         baslik: bas.toLocaleDateString(Qt.locale(km.yerel), "MMMM yyyy")
         GridLayout {
             Layout.fillWidth: true; Layout.maximumWidth: 420; Layout.alignment: Qt.AlignHCenter; columns: 7; columnSpacing: 4; rowSpacing: 4
-            Repeater { model: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)
+            Repeater { model: [0, 1, 2, 3, 4, 5, 6].map(i => Qt.locale(km.yerel).dayName((i + ayk.ilk) % 7, Locale.ShortFormat))
                        Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: modelData; color: km.tema.soluk; font { family: km.tema.mono; pixelSize: 10 } } }
             Repeater {
                 model: ayk.bos + ayk.a.gunler.length
@@ -317,7 +322,7 @@ GridLayout {
         id: kayitKart
         s: cs.dar ? 12 : 7; baslik: _t("Kayıtlar"); hap: cs.d.secili === cs.d.gun ? _t("bugün") : (cs.d.secili || "")
         readonly property var kl: (cs.d.kayitlar || []).concat(cs.d.calisan && cs.d.secili === cs.d.gun
-            ? [{ id: "", konu: cs.d.calisan.konu, bas_s: J.saat(cs.d.calisan.bas), bit_s: cs.c.durdu ? "durdu" : _t("sürüyor"), sure: cs.c.oturum, tur: "calisma", kaynak: "surer" }] : [])
+            ? [{ id: "", konu: cs.d.calisan.konu, bas_s: J.saat(cs.d.calisan.bas), bit_s: cs.c.durdu ? _t("durdu") : _t("sürüyor"), sure: cs.c.oturum, tur: "calisma", kaynak: "surer" }] : [])
         function git(n) { const g = new Date(cs.d.secili + "T12:00:00"); g.setDate(g.getDate() + n)
                           km.komut("cetele", "kayitlar", { gun: g.getFullYear() + "-" + J.iki(g.getMonth() + 1) + "-" + J.iki(g.getDate()) }) }
         RowLayout {
@@ -371,13 +376,14 @@ GridLayout {
         readonly property bool tek: mod === "bol" || mod === "surer"
         function saatMi(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(t); return !!m && +m[1] < 24 && +m[2] < 60 }
         readonly property string sorun: !saatMi(fBas.text) || (!tek && !saatMi(fBit.text)) ? _t("Saat SS:DD biçiminde olmalı (00:00–23:59).")
-                                       : !tek && fBas.text.padStart(5, "0") === fBit.text.padStart(5, "0") ? _t("Başlangıç ve bitiş aynı.")
+                                       : !tek && !(mod === "duzenle" && k && fBas.text === k.bas_s && fBit.text === k.bit_s) && fBas.text.padStart(5, "0") === fBit.text.padStart(5, "0") ? _t("Başlangıç ve bitiş aynı.")
                                        : konu === "" && mod !== "surer" ? _t("Bir konu seç.") : ""
         function kaydet() {
             if (sorun) { hata = sorun; return }
             hata = ""; gonderildi = Date.now() / 1000 - 1
             if (mod === "ekle") km.komut("cetele", "kayit_ekle", { konu: konu, bas: fBas.text, bit: fBit.text, gun: cs.d.secili })
-            else if (mod === "duzenle") km.komut("cetele", "kayit_duzenle", { id: k.id, konu: konu, bas: fBas.text, bit: fBit.text })
+            else if (mod === "duzenle") km.komut("cetele", "kayit_duzenle", Object.assign({ id: k.id, konu: konu },
+                fBas.text !== k.bas_s ? { bas: fBas.text } : {}, fBit.text !== k.bit_s ? { bit: fBit.text } : {}))  // değişmeyen saat gitmez (saniyesi korunur)
             else if (mod === "bol") km.komut("cetele", "kayit_bol", { id: k.id, t: fBas.text, konu: konu })
             else if (mod === "surer") km.komut("cetele", "baslangic", { bas: fBas.text })
             else km.komut("cetele", "plan_ekle", gunler.length ? { konu: konu, bas: fBas.text, bit: fBit.text, gunler: gunler } : { konu: konu, bas: fBas.text, bit: fBit.text })
@@ -415,7 +421,7 @@ GridLayout {
             Flow {
                 visible: form.mod === "plan"; Layout.fillWidth: true; spacing: 4
                 Label { text: form.gunler.length ? _t("her hafta:") : _t("yalnız bugün · tekrar için gün seç:"); color: km.tema.soluk; font.pixelSize: 12; height: 28; verticalAlignment: Text.AlignVCenter }
-                Repeater { model: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)
+                Repeater { model: cs.gunKisa
                            Dugme { kucuk: true; text: modelData; ana: form.gunler.includes(index)
                                    onClicked: form.gunler = ana ? form.gunler.filter(g => g !== index) : form.gunler.concat([index]) } }
             }

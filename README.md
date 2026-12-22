@@ -3,7 +3,7 @@
 Bîdâr: günlük düzen ve cihaz kontrol merkezi. Pomodoro, takvim, alışkanlıklar, notlar, hava ve namaz vakitleri ile bilgisayarın
 fanı, uyku kilidi ve sistem durumu tek yerde: pencerede, tepside ve köşe panelinde. Her bölüm bir eklentidir; kullanmadığını kapatırsın.
 
-**0.1.0: Linux masaüstü sürümü.**
+**0.2.0: Linux masaüstü sürümü.**
 
 ![Bîdâr: Genel sayfası, koyu tema](docs/ekran.png)
 
@@ -26,7 +26,7 @@ Eklentilerin isteğe bağlı komutları (yoksa yalnız o eklenti çalışmaz; ku
 | Telefon | `kdeconnect-cli`, `busctl` (KDE Connect) |
 | Sunucu | `ssh` (ayrıntılar için, isteğe bağlı) |
 | Not | sesli not: `pw-record` (ya da `parecord` / `arecord`); yazıya çevirme: `dikte` (isteğe bağlı, kuruluysa) |
-| Fan | ısı, fan devri ve performans profili her dizüstüde (Intel/AMD işlemci, NVIDIA/AMD GPU); fan eğrisi yalnız doğrulanan Acer modellerinde ve bir kez `sudo sh kurulum/yetki-kur.sh` ile ([`docs/DONANIM.md`](docs/DONANIM.md)); NVIDIA için `nvidia-smi` |
+| Fan | ısı, fan devri ve performans profili her dizüstüde (Intel/AMD işlemci, NVIDIA/AMD GPU); fan eğrisi hwmon fan sürücüsü olan cihazlarda (Acer'de doğrulandı; ThinkPad, Dell, ASUS, HP, Legion, nct6775/it87 anakartlar) ve bir kez `sudo sh kurulum/yetki-kur.sh` ile ([`docs/DONANIM.md`](docs/DONANIM.md)); NVIDIA için `nvidia-smi` |
 
 Hava, Namaz ve Konum ağa çıkar (Open-Meteo, MGM, Diyanet aynası, Photon); anahtar gerekmez.
 
@@ -40,11 +40,12 @@ systemd olmayan dağıtımlarda Uyanık kal ve Uyku çalışmaz. Kurulum sihirba
 
 ```bash
 git clone https://github.com/white-seed/bidar.git bidar && cd bidar
-sh kurulum/masaustu-kur.sh     # uygulama menüsüne ekler (sudo gerekmez)
-python3 km.py                  # ilk açılışta kurulum sihirbazı
+sh kur.sh                      # eksik PySide6'yı sorup indirir, menüye ekler, uygulamayı açar (sudo gerekmez)
 ```
 
-Kaldırma: `sh kurulum/masaustu-kur.sh --kaldir`, sonra klasörü ve verilerini (`~/.local/share/bidar/`) sil. Fan izni verdiysen
+PySide6'yı kendin kurduysan `sh kurulum/masaustu-kur.sh` ve `python3 km.py` de yeter. İlk açılışta kurulum sihirbazı gelir.
+
+Kaldırma: `sh kur.sh --kaldir`, sonra klasörü ve verilerini (`~/.local/share/bidar/`) sil. Fan izni verdiysen
 önce `sudo sh kurulum/yetki-kur.sh kaldir`.
 
 > **Uyarı:** eklentiler senin kullanıcı yetkinle, sınırsız çalışır (dosyalarına erişir, komut çalıştırır). Yalnız güvendiğin
@@ -60,6 +61,9 @@ Kaldırma: `sh kurulum/masaustu-kur.sh --kaldir`, sonra klasörü ve verilerini 
 Veriler `~/.local/share/bidar/` altında, yalnız bu bilgisayarda kalır; Ayarlar › Sistem › Yedek ile dışa aktarılır.
 
 ## Geliştirme ve eklenti yazma
+
+Katkı, yapay zekâyla kod yazma promptu ve birleştirme yolu: [`CONTRIBUTING.md`](CONTRIBUTING.md) (Türkçe, English). Uygulamada:
+Ayarlar › Sistem › Geliştirici kipi.
 
 Mimari, eklenti sözleşmesi ve protokol: [`docs/EKLENTI.md`](docs/EKLENTI.md). Test araçları: [`test/README.md`](test/README.md).
 

@@ -116,6 +116,12 @@ def _zaman(param, deger):
         return d.astimezone()
 
 
+def _sure(s):
+    """ICS DURATION (P1DT2H30M, PT45M, P2W) -> timedelta; tanınmazsa None."""
+    m = re.fullmatch(r"\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", (s or "").strip())
+    return timedelta(**{k: int(v or 0) for k, v in zip(("weeks", "days", "hours", "minutes", "seconds"), m.groups())}) if m else None
+
+
 def _sonra(t, u):
     gun = lambda x: x.date() if isinstance(x, datetime) else x
     return gun(t) > gun(u) if isinstance(t, datetime) != isinstance(u, datetime) else t > u
@@ -147,7 +153,7 @@ def _ay_gunu(y, m, r, d0):
 
 
 def _tekrar(d0, rrule, sinir):
-    """d0'dan sinir gününe kadar tekrarlar (FREQ=DAILY/WEEKLY/MONTHLY/YEARLY; BYDAY, BYMONTHDAY, INTERVAL, COUNT, UNTIL; başkası: yalnız d0).
+    """d0'dan sinir gününe kadar tekrarlar (FREQ=DAILY/WEEKLY/MONTHLY/YEARLY; BYDAY, BYMONTHDAY, BYSETPOS, INTERVAL, COUNT, UNTIL; başkası: yalnız d0).
     INTERVAL en az 1; en çok TEKRAR_SINIR dönem taranır (bozuk kural sonsuz döngüye sokamaz)."""
     r = dict(p.split("=", 1) for p in (rrule or "").split(";") if "=" in p)
     gun = lambda x: x.date() if isinstance(x, datetime) else x
@@ -164,6 +170,8 @@ def _tekrar(d0, rrule, sinir):
     for i in range(TEKRAR_SINIR):
         if f == "DAILY":
             adaylar = [d0 + timedelta(days=i * adim)]
+            if "BYDAY" in r and GUNKISA[gun(adaylar[0]).weekday()] not in [x[-2:] for x in r["BYDAY"].split(",")]:
+                adaylar = []  # "her gün, yalnız hafta içi"
         elif f == "WEEKLY":
             h0 = d0 - timedelta(days=dg.weekday()) + timedelta(days=7 * adim * i)
             ofs = sorted(GUNKISA.index(x[-2:]) for x in r.get("BYDAY", "").split(",") if x[-2:] in GUNKISA) or [dg.weekday()]
@@ -174,6 +182,11 @@ def _tekrar(d0, rrule, sinir):
             if y > 9998:
                 return
             if f == "MONTHLY":
+                gunler = _ay_gunu(y, m, r, dg)
+                if "BYSETPOS" in r:  # "ayın son iş günü": o ayın adaylarından yalnız sırası verilenler
+                    yer = [int(x) for x in r["BYSETPOS"].split(",") if x.lstrip("+-").isdigit()]
+                    gunler = sorted({gunler[k - 1 if k > 0 else k] for k in yer if k and -len(gunler) <= k <= len(gunler)})
+            elif "BYDAY" in r and r.get("BYMONTH") == str(dg.month):  # YEARLY: "Aralık'ın son pazarı"
                 gunler = _ay_gunu(y, m, r, dg)
             else:  # YEARLY: aynı ay ve gün (29 Şubat yalnız artık yıl)
                 gunler = [dg.day] if dg.day <= _ay_boy(y, m) else []
@@ -240,7 +253,9 @@ def _olay_gunleri(e, tasinan, bas, son):
     if d0 is None or e.get("_bozuk") or e.get("STATUS") == "CANCELLED":
         return out
     tum = not isinstance(d0, datetime)
-    sure = (e.get("DTEND") or (d0 + timedelta(days=1) if tum else d0)) - d0
+    sure = e["DTEND"] - d0 if "DTEND" in e else _sure(e.get("DURATION")) or timedelta(days=1 if tum else 0)
+    if not tum and sure <= timedelta(0):  # süresiz olay (anımsatıcı): bitişi başına eşit blok gece yarısını aşan sanılırdı
+        sure = timedelta(minutes=15)
     haric = set(e["EXDATE"]) | ({r for u, r in tasinan if u == e.get("UID")} if "RECURRENCE-ID" not in e else set())
     baslik = _metin(e.get("SUMMARY", "")).replace("\n", " ") or dil.t("(adsız)")
     ac = {"aciklama": x[:2000]} if (x := _metin(e.get("DESCRIPTION", ""))) else {}

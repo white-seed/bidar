@@ -4,6 +4,7 @@
 # ve simge dosya adları kimlikten türer. Geliştirici: KM_GELISTIRICI=1 sh …; aynı makinede ikinci kopya: KM_KIMLIK=global sh …. Klasör taşınırsa yeniden çalıştır. Kaldırmak: sh kurulum/masaustu-kur.sh --kaldir
 set -eu
 KOK=$(cd "$(dirname "$0")/.." && pwd)
+PY=${KM_PYTHON:-python3}  # kur.sh: PySide6 .venv içindeyse onun python3'ü
 AD=$(cd "$KOK" && python3 -B -c "from cekirdek.servis import AD; print(AD)")
 KIMLIK=$(cd "$KOK" && python3 -B -c "from cekirdek.servis import KLASOR; print(KLASOR)")
 ORTAM=$(cd "$KOK" && python3 -B -c "from cekirdek.servis import ORTAM; print(ORTAM, end='')")  # KM_KIMLIK / KM_GELISTIRICI: kayıt aynı kipte açar
@@ -26,7 +27,7 @@ yaz() {  # dosya ad açıklama simge argüman
 Type=Application
 Name=$2
 Comment=$3
-Exec=${ORTAM}python3 "$KOK/km.py" $5
+Exec=${ORTAM}"$PY" "$KOK/km.py" $5
 Path=$KOK
 Icon=$4
 Terminal=false

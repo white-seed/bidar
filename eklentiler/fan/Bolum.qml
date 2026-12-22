@@ -16,7 +16,7 @@ GridLayout {
     readonly property var fanAd: (d.fanAd || ["CPU fanı", "GPU fanı"]).map(x => _t(x))
     readonly property bool denetimVar: d.denetimVar !== false
     readonly property var notlar: ({ sessiz: _t("Hiçbir ısıda Otomatik'ten hızlı değil"), otomatik: _t("Sürücünün kendi denetimi (gözlenen)"),
-                                     maks: _t("Her iki fan da en yüksek hızda"), ozel: _t("Noktaları sürükle; 0 = fan durur") })
+                                     maks: _t("Her iki fan da en yüksek hızda"), ozel: (d.elle_taban || 0) > 0 ? _t("Noktaları sürükle; düz çizgi gerçekte izlenen") : _t("Noktaları sürükle; 0 = fan durur") })
     columns: 12; columnSpacing: 14; rowSpacing: 14
 
     component Sutun: ColumnLayout {  // masonry: kartlar sütunda üst üste, satır yüksekliğine eşitlenmez
@@ -50,7 +50,7 @@ GridLayout {
                 model: 3 + (f.d.isi || []).length  // sayı: veri her değişince satırlar yeniden kurulmaz
                 Deger { visible: index === 0 || index > 2 || (f.d.rpm || [])[index - 1] != null
                         readonly property var m: index < 3 ? [[f.d.cpu, "°C", _t("İşlemci")], [(f.d.rpm || [])[0], _t("RPM"), f.fanAd[0]], [(f.d.rpm || [])[1], _t("RPM"), f.fanAd[1]]][index]
-                                                         : [f.d.isi[index - 3], "°C", _t("Acer sensör ") + (index - 2)]
+                                                         : [f.d.isi[index - 3], "°C", _t("Acer sensör {n}").replace("{n}", index - 2)]
                         v: m[0] ?? "–"; birim: m[1]; etiket: m[2] }
             }
         }
@@ -59,7 +59,7 @@ GridLayout {
         s: 7
         Kart {
             s: 12; baslik: _t("Fan denetimi"); visible: !f.denetimVar
-            Label { text: _t("Bu bilgisayarda fan hızı henüz Bîdâr'dan değiştirilemiyor; ısı ve devirler izleniyor, performans profili aşağıda. Fan denetimi şimdilik yalnız doğrulanan Acer modellerinde var (docs/DONANIM.md).")
+            Label { text: f.d.neden || _t("Bu bilgisayarda fan hızı Bîdâr'dan değiştirilemiyor; ısı ve devirler izleniyor, performans profili aşağıda. Desteklenen fan sürücüleri docs/DONANIM.md'de.")
                     color: km.tema.soluk; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true }
         }
         Kart {
@@ -74,12 +74,14 @@ GridLayout {
                 sol: _t("Sıcaklık → fan hızı"); sag: f.mod === "ozel" ? _t("Noktaları sürükle") : ""
                 EgriGrafik {
                     Layout.fillWidth: true; Layout.preferredHeight: Math.max(200, Math.min(width * 0.55, 300))
-                    noktalar: f.egri; duzenle: f.mod === "ozel"; enAz: f.d.en_az || 0; isi: f.d.cpu ?? null
+                    noktalar: f.egri; duzenle: f.mod === "ozel"; enAz: f.d.en_az || 0; surucuAlti: f.d.elle_taban || 0; isi: f.d.cpu ?? null
+                    etkin: f.mod === "ozel" ? f.egriler.ozel_etkin || null : null
                     onBirakildi: p => km.ayarla("fan.egri", p)
                 }
             }
             Label { text: f.d.denetim === "yetki yok" ? _t("Fanlara yazma izni yok: kurulum/yetki-kur.sh bir kez sudo ile çalıştırılmalı. Eğri kaydedildi.")
-                          : _t("Denetim: ") + ({ kuru: _t("deneme", "fan"), "yetki yok": _t("yetki yok"), desteklenmiyor: _t("desteklenmiyor") }[f.d.denetim] || f.d.denetim || "–") + " · " + (km.ayar["fan.guvenlik"] || 85) + _t("°C ve üstünde (en sıcak sensör) tam hız")
+                          : _t("Denetim: {d}").replace("{d}", { kuru: _t("deneme", "fan"), "yetki yok": _t("yetki yok"), desteklenmiyor: _t("desteklenmiyor") }[f.d.denetim] || f.d.denetim || "–")
+                            + " · " + _t("{n}°C ve üstünde (en sıcak sensör) tam hız").replace("{n}", km.ayar["fan.guvenlik"] || 85)
                     color: km.tema.soluk; font.pixelSize: 12; wrapMode: Text.Wrap; Layout.fillWidth: true }
         }
         Profil { s: 12; parca: "fan/Profil" }

@@ -1,13 +1,19 @@
 // Saat eklentisinin ortak hesapları: tarih, hicrî tarih, kelimeli saat, vakit ve kadran emojisi, sıradaki namaz.
 .pragma library
-const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"].map(_t)
-const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"].map(_t)
+// Ay ve gün adları arayüz dilinin yerelinden (Qt.locale; 0 = uzun, 1 = kısa biçim), çeviri sözlüğünden değil
+const YER = Qt.locale(_yerel)
+const ay = m => YER.monthName(m, 0)
+const ayKisa = m => YER.monthName(m, 1)
+const gun = g => YER.dayName(g, 0)
+// ceviri: dinamik (hicrî ay adlarının yereli yok; ekranda _t ile)
 const HAY_TR = ["Muharrem", "Safer", "Rebiülevvel", "Rebiülahir", "Cemaziyelevvel", "Cemaziyelahir", "Recep", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce"]
 const HAY = HAY_TR.map(_t)  // ekranda; hesap (kayma) Türkçe adlarla karşılaştırır
 const iki = n => String(n).padStart(2, "0")
 const hm = d => iki(d.getHours()) + ":" + iki(d.getMinutes())
-const uzun = d => d.getDate() + " " + AY[d.getMonth()] + " " + d.getFullYear() + ", " + GUN[d.getDay()]
-const kisa = d => d.getDate() + " " + AY[d.getMonth()].slice(0, 3) + " · " + GUN[d.getDay()]
+const uzun = d => _t("{gun} {ay} {yil}, {haftagunu}").replace("{gun}", d.getDate()).replace("{ay}", ay(d.getMonth()))
+    .replace("{yil}", d.getFullYear()).replace("{haftagunu}", gun(d.getDay()))
+const kisa = d => _t("{gun} {ay} · {haftagunu}").replace("{gun}", d.getDate()).replace("{ay}", ayKisa(d.getMonth()))
+    .replace("{haftagunu}", gun(d.getDay()))
 
 // Hicrî tarih: aritmetik (tabular) takvim; Diyanet'le ±1 gün farkı `fark` düzeltir.
 function hicri(d, fark, ham) {  // ham: ay adı çevrilmeden (karşılaştırma için)
@@ -19,13 +25,14 @@ function hicri(d, fark, ham) {  // ham: ay adı çevrilmeden (karşılaştırma 
     return (l - Math.floor(709 * m / 24)) + " " + (ham ? HAY_TR : HAY)[m - 1] + " " + (30 * n + j - 30)
 }
 
-// Kelimeli saat (5 dakikaya yuvarlar). rakam: saat sayıyla ("saat 4'ü çeyrek geçiyor").
-const SAY = ["on iki", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir"]
-const BEL = ["on ikiyi", "biri", "ikiyi", "üçü", "dördü", "beşi", "altıyı", "yediyi", "sekizi", "dokuzu", "onu", "on biri"]
-const YON = ["on ikiye", "bire", "ikiye", "üçe", "dörde", "beşe", "altıya", "yediye", "sekize", "dokuza", "ona", "on bire"]
-const BELR = ["yi", "i", "yi", "ü", "ü", "i", "yı", "yi", "i", "u", "u", "i"]
-const YONR = ["ye", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a", "a", "e"]
-const DK = { 5: "beş", 10: "on", 15: "çeyrek", 20: "yirmi", 25: "yirmi beş" }
+// Kelimeli saat (5 dakikaya yuvarlar). rakam: saat sayıyla ("saat 4'ü çeyrek geçiyor"). Türkçe ve İngilizce ayrı kurulur;
+// aşağıdaki Türkçe sözcükler yalnız _dil === "tr" iken kullanılır. ceviri: yok (bu bölümün dizileri)
+const SAY = ["on iki", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir"]  // ceviri: yok
+const BEL = ["on ikiyi", "biri", "ikiyi", "üçü", "dördü", "beşi", "altıyı", "yediyi", "sekizi", "dokuzu", "onu", "on biri"]  // ceviri: yok
+const YON = ["on ikiye", "bire", "ikiye", "üçe", "dörde", "beşe", "altıya", "yediye", "sekize", "dokuza", "ona", "on bire"]  // ceviri: yok
+const BELR = ["yi", "i", "yi", "ü", "ü", "i", "yı", "yi", "i", "u", "u", "i"]  // ceviri: yok
+const YONR = ["ye", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a", "a", "e"]  // ceviri: yok
+const DK = { 5: "beş", 10: "on", 15: "çeyrek", 20: "yirmi", 25: "yirmi beş" }  // ceviri: yok
 // İngilizce kelimeli saat ("quarter past three"); kelimeli saati olmayan dil rakamla gösterir
 const EN = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
 const ENDK = { 5: "five", 10: "ten", 15: "quarter", 20: "twenty", 25: "twenty-five", 30: "half" }
@@ -45,10 +52,10 @@ function kelime(d, rakam) {
     const h = H % 12, s = (h + 1) % 12, no = x => String(x || 12)
     const say = rakam ? no(h) : SAY[h], bel = rakam ? no(h) + "'" + BELR[h] : BEL[h], yon = rakam ? no(s) + "'" + YONR[s] : YON[s]
     const dk = x => rakam && x !== 15 ? String(x) : DK[x]
-    if (r === 0) return H === 0 ? "tam gece yarısı" : "saat " + say
-    if (r === 30) return "saat " + (h === 0 && !rakam ? "yarım" : say + " buçuk")
-    if (r < 30) return (H === 0 ? "gece yarısını" : "saat " + bel) + " " + dk(r) + " geçiyor"
-    return (H === 23 ? "gece yarısına" : "saat " + yon) + " " + dk(60 - r) + " var"
+    if (r === 0) return H === 0 ? "tam gece yarısı" : "saat " + say  // ceviri: yok
+    if (r === 30) return "saat " + (h === 0 && !rakam ? "yarım" : say + " buçuk")  // ceviri: yok
+    if (r < 30) return (H === 0 ? "gece yarısını" : "saat " + bel) + " " + dk(r) + " geçiyor"  // ceviri: yok
+    return (H === 23 ? "gece yarısına" : "saat " + yon) + " " + dk(60 - r) + " var"  // ceviri: yok
 }
 
 // Kadran emojisi (🕐…🕧, yarım saate yuvarlı)
@@ -58,14 +65,14 @@ function kadran(d) {
 }
 
 // Günün vakti: namaz vakitlerine göre (yoksa sabit saatler). [emoji, ad]
-const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]
+const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]  // ceviri: yok (kimlik)
 const AD = { "imsak": _t("İmsak"), "güneş": _t("Güneş"), "öğle": _t("Öğle"), "ikindi": _t("İkindi"), "akşam": _t("Akşam"), "yatsı": _t("Yatsı") }
 const VARSAY = [360, 450, 750, 930, 1080, 1170]
 function dakikalar(v) { return SIRA.map((k, i) => v && v[k] ? +v[k].slice(0, 2) * 60 + +v[k].slice(3, 5) : VARSAY[i]) }
 function vakit(d, v) {
     const n = d.getHours() * 60 + d.getMinutes(), t = dakikalar(v)
-    const x = n < t[0] || n >= t[5] ? ["🌙", "gece"] : n < t[1] ? ["🌅", "şafak"] : n < t[2] ? ["☀️", "sabah"]
-            : n < t[3] ? ["☀️", "öğle"] : n < t[4] ? ["🌤️", "ikindi"] : ["🌇", "akşam"]
+    const x = n < t[0] || n >= t[5] ? ["🌙", "gece"] : n < t[1] ? ["🌅", "şafak"] : n < t[2] ? ["☀️", "sabah"]  // ceviri: dinamik
+            : n < t[3] ? ["☀️", "öğle"] : n < t[4] ? ["🌤️", "ikindi"] : ["🌇", "akşam"]  // ceviri: dinamik
     return [x[0], _t(x[1])]
 }
 
@@ -86,11 +93,12 @@ function siradaki(d, v, y) {
     let i = t.findIndex(x => x > n), k = i < 0 ? (y && y["imsak"] ? dakikalar(y)[0] : t[0]) + 1440 - n : t[i] - n
     const saat = i < 0 && y && y["imsak"] ? y["imsak"] : v[SIRA[i < 0 ? 0 : i]]
     if (i < 0) i = 0
-    return { i: i, ad: AD[SIRA[i]], saat: saat, kalan: (k >= 60 ? Math.floor(k / 60) + _t(" sa ") : "") + k % 60 + _t(" dk") }
+    return { i: i, ad: AD[SIRA[i]], saat: saat, kalan: (k >= 60 ? _t("{s} sa {d} dk") : _t("{d} dk")).replace("{s}", Math.floor(k / 60)).replace("{d}", k % 60) }
 }
 
 // Hicrî kayma: dini günler eklentisinin listesindeki bugüne en yakın geçmiş çapadan (bayram, Ramazan, hicrî yılbaşı).
 // Aritmetik takvim Diyanet'ten ±1 gün sapabilir; liste yoksa 0.
+// ceviri: yok (dini günler listesindeki Türkçe adlarla eşleşir)
 const CAPA = [["Ramazan başlangıcı", "1 Ramazan"], ["Ramazan Bayramı (", "1 Şevval"], ["Kurban Bayramı (", "10 Zilhicce"], ["Hicri yılbaşı", "1 Muharrem"], ["Aşure", "10 Muharrem"]]
 function kayma(d, gunler) {
     let k = 0

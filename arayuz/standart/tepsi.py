@@ -1,10 +1,10 @@
 """Sistem tepsisi, köşe paneli, mini pencereler ve tek örnek. Tepsi: sol tık köşe panelini (Panel.qml) aç/kapa, orta tık ana
 pencereyi göster/gizle; sağ tık menüsünde `Mini.qml` veren eklentiler (seçilen yalnız küçük penceresinde açılır, ana pencere
 açılmaz) ve "Ana pencereyi aç". `km.py --tepsi`: oturum açılışında yalnız tepsi."""
-import json, time
+import fcntl, json, os, re, time
 from pathlib import Path
-from PySide6.QtCore import Q_ARG, QByteArray, QMargins, QMetaObject, QObject, QPoint, QRectF, Qt, QUrl
-from PySide6.QtGui import QColor, QCursor, QGuiApplication, QIcon, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtCore import Q_ARG, QByteArray, QMargins, QMetaObject, QObject, QPoint, QRect, QRectF, QTimer, Qt, QUrl
+from PySide6.QtGui import QColor, QCursor, QFontMetricsF, QGuiApplication, QIcon, QPainter, QPalette, QPen, QPixmap, QRegion
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtSvg import QSvgRenderer
@@ -13,16 +13,22 @@ from cekirdek.servis import AD as URUN, CALISMA, GELISTIRICI, KLASOR, ayar_oku, 
 from arayuz.standart import imlec
 
 AD = str(CALISMA / f"{KLASOR}-pencere.sock")  # servis soketinden ayrı; CALISMA kullanıcıya özel (0700)
-FAZ = {"odak": "Odak", "kisa": "Kısa mola", "uzun": "Uzun mola"}  # km.t ile çevrilir
+FAZ = {"odak": "Odak", "kisa": "Kısa mola", "uzun": "Uzun mola"}  # ceviri: dinamik (km.t ile)
 # Uygulama simgesi ("şapka î"): uygulama.svg renkli (pencere, .desktop: kurulum/masaustu-kur.sh kopyalar), sembolik.svg tepside
 # tek renk. Ad ya da simge değişince yalnız bu klasör.
 SIMGE = Path(__file__).resolve().parent / "simge"
 UYGULAMA_SIMGE = SIMGE / ("gelistirici.svg" if GELISTIRICI else "uygulama.svg")  # Geliştirici kopyası rozetli simgeyle ayırt edilir
 
 
-def sembol(renk, boyut=64, alan=None, p=None):
+HILAL = ('<circle cx="24" cy="33" r="9" fill="#ff8a3d"/>'  # turuncu yuvarlağın içinde beyaz hilal
+         '<path d="M28.87 36.72A6.4 6.4 0 1 1 22.16 27.12A5.89 5.89 0 0 0 28.87 36.72z" fill="#ffffff"/>')
+
+
+def sembol(renk, boyut=64, alan=None, p=None, hilal=False):
     """Sembolik simgeyi `renk`le çizer: p verilirse onun `alan`ına, yoksa yeni saydam QPixmap döndürür."""
     svg = (SIMGE / "sembolik.svg").read_text().replace("currentColor", QColor(renk).name())
+    if hilal:
+        svg = re.sub(r"<circle[^>]*/>", HILAL, svg)
     if p is None:
         p = QPixmap(boyut, boyut); p.fill(Qt.transparent)
     g = QPainter(p); g.setRenderHint(QPainter.Antialiasing)
@@ -30,28 +36,34 @@ def sembol(renk, boyut=64, alan=None, p=None):
     g.end()
     return p
 # Mini pencere Pomotroid gibi: boyutlanır, içerik orantılı büyür (en çok 4 kat); 300 pikselin altında eklentinin `kompakt` kipi
-# (varsa) açılır. F11 ya da çift tık tam ekran, Esc tam ekrandan çıkar. İlk boyut Ayarlar'daki ölçekle (genel.olcek) çarpılır.
+# (varsa) açılır. F11 ya da içeriğe çift tık tam ekran (başlık satırına çift tık ekranı kaplar), Esc tam ekrandan çıkar; çerçeve bilesen/Cerceve.qml. İlk boyut Ayarlar'daki ölçekle (genel.olcek) çarpılır.
 MINI = """import QtQuick
 import QtQuick.Controls
+import bilesen
 ApplicationWindow {
     id: mw
+    flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool kompakt: width < 300 || height < 300
     readonly property real iw: l.item ? l.item.implicitWidth : 300
     readonly property real ih: l.item ? l.item.implicitHeight : 420
     visible: true; title: %s; color: km.tema.bg
-    width: Math.round(360 * %s); height: Math.round(478 * %s); minimumWidth: 240; minimumHeight: 240
+    width: Math.round(360 * %s); height: Math.round(496 * %s); minimumWidth: 240; minimumHeight: 240
     font.family: km.tema.font || font.family
     palette { window: km.tema.bg; windowText: km.tema.yazi; text: km.tema.yazi; base: km.tema.bg
               button: km.tema.panel2; buttonText: km.tema.yazi; highlight: km.tema.serin; mid: km.tema.cizgi }
     function tamEkran() { visibility = visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen }
     Shortcut { sequence: "F11"; onActivated: mw.tamEkran() }
     Shortcut { sequence: "Esc"; enabled: mw.visibility === Window.FullScreen; onActivated: mw.showNormal() }
-    TapHandler { acceptedButtons: Qt.LeftButton; onDoubleTapped: mw.tamEkran() }
+    Item {
+        anchors { fill: parent; topMargin: cer.boy }
+        TapHandler { acceptedButtons: Qt.LeftButton; onDoubleTapped: mw.tamEkran() }
+    }
     Loader {
         id: l; source: %s
-        width: mw.iw; height: mw.ih; anchors.centerIn: parent
-        scale: Math.min(4, mw.width / mw.iw, mw.height / mw.ih)
+        width: mw.iw; height: mw.ih; anchors { centerIn: parent; verticalCenterOffset: cer.boy / 2 }
+        scale: Math.min(4, mw.width / mw.iw, (mw.height - cer.boy) / mw.ih)
     }
+    Cerceve { id: cer; pencere: mw }
     Binding { target: l.item; property: "kompakt"; value: mw.kompakt; when: l.item && l.item.kompakt !== undefined }
 }
 """
@@ -68,12 +80,28 @@ KATMAN = ("import org.kde.layershell as LS",
           "LS.Window.layer: LS.Window.LayerTop; LS.Window.exclusionZone: -1; "
           "LS.Window.keyboardInteractivity: LS.Window.KeyboardInteractivityOnDemand; LS.Window.scope: \"%s\"; " % KLASOR +
           "LS.Window.wantsToBeOnActiveScreen: true")
+MASA_KATMAN = ("import org.kde.layershell as LS",
+               "LS.Window.anchors: LS.Window.AnchorTop | LS.Window.AnchorBottom | LS.Window.AnchorLeft | LS.Window.AnchorRight; "
+               "LS.Window.layer: LS.Window.LayerBottom; LS.Window.exclusionZone: 0; "
+               "LS.Window.keyboardInteractivity: LS.Window.KeyboardInteractivityOnDemand; LS.Window.scope: \"%s-masaustu\"; " % KLASOR)
+
+
+def katman_var(app, motor):
+    """Pencere masaüstü katmanına (layer-shell) konabilir mi: Wayland, QML modülü kurulu, GNOME değil (desteklemiyor)."""
+    return app.platformName() == "wayland" and "GNOME" not in os.environ.get("XDG_CURRENT_DESKTOP", "").upper() and any(
+        (Path(p) / "org/kde/layershell").is_dir() for p in motor.importPathList())
 
 
 def tek_ornek(mesaj):
     """Çalışan örnek varsa ona mesajı ("ac" ya da "mini <ad>"; tepsi kipinde None, hiçbir şey) iletir ve None döner;
     yoksa dinleyen sunucuyu döndürür."""
     calisma_hazirla()  # klasör başkasınınsa çık: yabancı sokete mesaj yollama, orada dinleme
+    with open(CALISMA / f"{KLASOR}-pencere.lock", "w") as kilit:  # aynı anda iki açılış: ilki dinlemeye başlayana dek ikincisi bekler
+        fcntl.flock(kilit, fcntl.LOCK_EX)
+        return _tek_ornek(mesaj)
+
+
+def _tek_ornek(mesaj):
     s = QLocalSocket()
     s.connectToServer(AD)
     if s.waitForConnected(500):
@@ -96,6 +124,9 @@ class Tepsi(QObject):
         self.imlec = None  # KWin'den imleç (Wayland), ilk tıkta kurulur
         km.tepsiKipi = tepsi_kipi
         self._anahtar = None
+        self.ekler, self.masa, self._son = {}, None, ""  # eklenti simgeleri, masaüstü penceresi, panelde son açılan alt sayfa
+        self._ekran_bagli = False
+        self._hilal = self.hilal()
         self.simge = QSystemTrayIcon(self.sade())
         self.pomo = QSystemTrayIcon(self)  # Pomodoro sürerken ikinci simge (ana simge şapka î kalır)
         self.pomo.activated.connect(self._pomo_tik)
@@ -110,13 +141,30 @@ class Tepsi(QObject):
         self.simge.activated.connect(lambda n: self.panel_degistir() if n == QSystemTrayIcon.Trigger
                                      else n == QSystemTrayIcon.MiddleClick and self.degistir())
         km.ayarDegisti.connect(self.gorunum)
-        km._durum.valueChanged.connect(lambda k, _: k == "pomodoro" and self.pomo_simge())
+        km.durumGeldi.connect(lambda k: k == "pomodoro" and self.pomo_simge())
+        km.durumGeldi.connect(lambda k: k == "namaz" and self.hilal_yenile())
+        km.ayarDegisti.connect(self.ek_simgeler)
+        km.ayarDegisti.connect(self.masaustu)
+        km.durumGeldi.connect(lambda k: k in self.ekler and self.ek_ciz(k))
+        km.miniIste.connect(self.mini_ac)
+        km.bolumIste.connect(self._bolum)
+        app.styleHints().colorSchemeChanged.connect(lambda *_: [self.ek_ciz(k) for k in self.ekler])
         sunucu.newConnection.connect(self._istek)
         self.gorunum()
         if tepsi_kipi and not self.simge.isVisible():
             self.ac()  # tepsi yoksa görünmez süreç kalmasın
 
+    def hilal(self):
+        """Namaz bölümü açık ve vakitler biliniyorsa tepsi simgesinin yuvarlağında hilal vardır."""
+        return "namaz" not in (self.km._ayar.get("genel.gizli") or []) and bool((self.km._d.get("namaz") or {}).get("vakitler"))
+
+    def hilal_yenile(self):
+        if (h := self.hilal()) != self._hilal:
+            self._hilal = h
+            self.simge.setIcon(self.sade())
+
     def gorunum(self):
+        self.hilal_yenile()
         self.simge.setVisible(self.km.tepsideKalir())
         self._anahtar = "ilk"; self.pomo_simge()
 
@@ -140,7 +188,7 @@ class Tepsi(QObject):
     def ac(self):
         if self.pencere is None:  # --tepsi: ana pencere ilk istekte yüklenir
             self.motor.load(self.bura / "Ana.qml")
-            self.pencere = self.motor.rootObjects()[-1]
+            self.pencere = self.km.pencere = self.motor.rootObjects()[-1]
         self.pencere.show(); self.pencere.raise_(); self.pencere.requestActivate()
 
     def degistir(self):
@@ -153,8 +201,7 @@ class Tepsi(QObject):
         """Köşe panelini ilk açılışta yükler (sonra gizlenip yeniden gösterilir; içeriği yalnız açıkken yüklü). Panel.qml
         vermeyen arayüzde None: sol tık eskisi gibi ana pencereyi açar."""
         if self.panel is None and (self.bura / "Panel.qml").exists():
-            katman = self.app.platformName() == "wayland" and any(
-                (Path(p) / "org/kde/layershell").is_dir() for p in self.motor.importPathList())
+            katman = katman_var(self.app, self.motor)
             c = QQmlComponent(self.motor, self)
             c.setData((PANEL % (KATMAN if katman else ("", ""))).encode(), QUrl.fromLocalFile(str(self.bura / "_panel.qml")))
             self.panel = c.create()
@@ -172,14 +219,23 @@ class Tepsi(QObject):
         if bolum:  # Ana.git: düzenleme kipi ve başlatıcı da kapanır
             QMetaObject.invokeMethod(self.pencere, "git", Q_ARG("QVariant", bolum))
 
-    def panel_degistir(self):
+    def _bolum(self, ad, ne):
+        """Ana pencerede bölümü açar; `ne` doluysa bölüm yüklendikten sonra ona iletir (km.istek)."""
+        self._panelden(ad)
+        if ne:
+            QTimer.singleShot(0, lambda: self.km.istek.emit(ad, ne))
+
+    def panel_degistir(self, ayrinti="", simge=None):
+        """Paneli açar/kapatır; `ayrinti` ("hava/Hava") verilirse o alt sayfayla, `simge`nin yanında."""
         p = self.panel_kur()
         if p is None:
             return self.degistir()
-        if p.isVisible():
+        if p.isVisible() and p.property("ayrinti") == ayrinti:
             p.hide()
-        elif time.monotonic() - self._panel_kapandi > 0.4:  # simgeye basış paneli önce dışarı tıklama sayıp kapatmıştır
-            g = self.simge.geometry()  # StatusNotifier'da (Wayland) boş: imleç KWin'den (gelince bir kez yerleşir), yoksa QCursor
+        elif p.isVisible() or ayrinti != self._son or time.monotonic() - self._panel_kapandi > 0.4:  # simgeye basış paneli önce dışarı tıklama sayıp kapatmıştır
+            self._son = ayrinti
+            p.setProperty("ayrinti", ayrinti)
+            g = (simge or self.simge).geometry()  # StatusNotifier'da (Wayland) boş: imleç KWin'den (gelince bir kez yerleşir), yoksa QCursor
             if not g.isEmpty():
                 self._nokta = g.center()
             else:
@@ -281,18 +337,105 @@ class Tepsi(QObject):
         renk = QGuiApplication.palette().color(QPalette.WindowText)
         i = QIcon()
         for b in (16, 22, 24, 32, 48, 64):
-            i.addPixmap(sembol(renk, b))
+            i.addPixmap(sembol(renk, b, hilal=self._hilal))
         return i
+
+    def ek_simgeler(self):
+        gizli = self.km._ayar.get("genel.gizli") or []
+        for y in self.km._yuva.get("tepsi", []):
+            ad = y["eklenti"]
+            acik = self.km._ayar.get(f"{ad}.tepsi") is True and ad not in gizli
+            if not acik:
+                if ad in self.ekler:
+                    s, o, m = self.ekler.pop(ad)
+                    s.hide(); s.deleteLater(); o.deleteLater(); m.deleteLater()
+                continue
+            if ad not in self.ekler:
+                c = QQmlComponent(self.motor, QUrl(y["url"]), self)
+                if (o := c.create()) is None:
+                    print("tepsi simgesi:", [e.toString() for e in c.errors()])
+                    continue
+                s, m, t = QSystemTrayIcon(self), QMenu(), self.km.t
+                baslik = next((e["baslik"] for e in self.km.eklentiler if e["ad"] == ad), ad)
+                m.addAction(t("{ad} bölümünü aç").format(ad=baslik), lambda ad=ad: self._panelden(ad))
+                m.addAction(t("Bu simgeyi kaldır"), lambda ad=ad: self.km.ayarla(f"{ad}.tepsi", False))
+                s.setContextMenu(m)
+                s.activated.connect(lambda n, s=s, o=o, ad=ad: self.panel_degistir(o.property("panel"), s) if n == QSystemTrayIcon.Trigger
+                                    else n == QSystemTrayIcon.MiddleClick and self._panelden(ad))
+                self.ekler[ad] = (s, o, m)
+            self.ek_ciz(ad)
+
+    def ek_ciz(self, ad):
+        """Eklentinin simgesi: `metin` varsa yazı (panelin yazı renginde, kareye sığacak boyda), yoksa `ikon` çizgisi."""
+        s, o, _ = self.ekler[ad]
+        s.setVisible(bool(o.property("goster")))
+        s.setToolTip(o.property("ipucu"))
+        metin, renk = o.property("metin"), self.app.palette().color(QPalette.WindowText)
+        if not metin:
+            return s.setIcon(self._ikon(o.property("ikon"), o.property("renk") or renk.name()))
+        i = QIcon()
+        for b in (16, 22, 24, 32, 48, 64):
+            p = QPixmap(b, b); p.fill(Qt.transparent)
+            g = QPainter(p); g.setRenderHint(QPainter.Antialiasing)
+            f = self.app.font(); f.setBold(True); f.setPixelSize(b)
+            en = QFontMetricsF(f).horizontalAdvance(metin)
+            f.setPixelSize(max(8, int(min(b * 0.8, b * b / max(1, en)))))
+            g.setFont(f); g.setPen(renk); g.drawText(QRectF(0, 0, b, b), Qt.AlignCenter, metin); g.end()
+            i.addPixmap(p)
+        s.setIcon(i)
+
+    def masaustu(self):
+        gizli, tanim = self.km._ayar.get("genel.gizli") or [], {y["anahtar"]: y["eklenti"] for y in self.km._yuva.get("genel", [])}
+        # gösterilecek blok yoksa pencere de olmasın: boş maske "tıklama alma" değil "her yerde al" demektir
+        var = self.km._masaustu and any(tanim.get(b.get("k")) not in (None, *gizli) for b in self.km._ayar.get("genel.masaustu") or [])
+        if var and self.masa is None and (self.bura / "Masaustu.qml").exists():
+            katman = katman_var(self.app, self.motor)
+            c = QQmlComponent(self.motor, self)
+            c.setData((PANEL.replace("Panel", "Masaustu") % (MASA_KATMAN if katman else ("", ""))).encode(), QUrl.fromLocalFile(str(self.bura / "_masaustu.qml")))
+            self.masa = c.create()
+            if self.masa is None:
+                return print("masaüstü:", [e.toString() for e in c.errors()])
+            self.masa.alanDegisti.connect(self._masa_alan)
+            if not katman:
+                ekran = QGuiApplication.primaryScreen()
+                self.masa.setGeometry(ekran.availableGeometry())
+                ekran.availableGeometryChanged.connect(lambda g: self.masa is not None and self.masa.setGeometry(g))
+            if not self._ekran_bagli:
+                self._ekran_bagli = True
+                self.app.primaryScreenChanged.connect(lambda e: self.masa is not None and self.masa.hide())  # yeni ekrana yeniden kurulur
+            m = self.masa
+            m.visibleChanged.connect(lambda v: v or self._masa_kapandi(m))
+            m.show()
+        elif not var and self.masa is not None:
+            m, self.masa = self.masa, None
+            m.hide(); m.deleteLater()
+
+    def _masa_kapandi(self, m):
+        """Pencere bizden habersiz kapandı (Alt+F4, ekran çıkarıldı): blok varsa 1 sn sonra yeniden kur."""
+        if self.masa is m:
+            self.masa = None
+            m.deleteLater()
+            QTimer.singleShot(1000, self.masaustu)
+
+    def _masa_alan(self, alanlar):
+        if self.masa is not None:
+            r = QRegion()
+            for a in alanlar.toVariant() if hasattr(alanlar, "toVariant") else alanlar:
+                r += QRect(*(int(x) for x in a))
+            self.masa.setMask(r)
 
     def _pomo(self, c):
         self.km.komut("pomodoro", c)
 
     def _pomo_tik(self, n):
-        """Pomodoro simgesi: sol tık başlat/duraklat, orta tık küçük Pomodoro penceresi."""
-        if n == QSystemTrayIcon.Trigger:
+        """Pomodoro simgesi: sol tık küçük Pomodoro penceresi (açıksa kapatır), orta tık duraklat/sürdür."""
+        if n == QSystemTrayIcon.MiddleClick:
             self._pomo("durdur" if (self.km._d.get("pomodoro") or {}).get("bitis") else "baslat")
-        elif n == QSystemTrayIcon.MiddleClick:
-            self.mini_ac("pomodoro") or self._panelden("pomodoro")
+        elif n == QSystemTrayIcon.Trigger:
+            if (w := self.mini.get("pomodoro")) is not None and w.isActive():
+                w.close()
+            else:
+                self.mini_ac("pomodoro") or self._panelden("pomodoro")
 
     def _pomo_menu(self):
         m, calisiyor = self.pomo_menu, bool((self.km._d.get("pomodoro") or {}).get("bitis"))
@@ -328,8 +471,8 @@ class Tepsi(QObject):
         t = self.km.t
         self.pomo.setToolTip(f"{t(FAZ.get(d['faz'], ''))} · " + t("{n} dk kaldı").format(n=-(-k // 60))
                              + (t(" · duraklatıldı") if dur else "")
-                             + "\n" + (t("Sol tık: sürdür · Orta tık: Pomodoro penceresi") if dur
-                                        else t("Sol tık: duraklat · Orta tık: Pomodoro penceresi")))
+                             + "\n" + (t("Sol tık: küçük pencere · Orta tık: sürdür") if dur
+                                        else t("Sol tık: küçük pencere · Orta tık: duraklat")))
 
 
 def halka(b, renk, oran, dur):

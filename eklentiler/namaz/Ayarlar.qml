@@ -22,7 +22,7 @@ ColumnLayout {
                   secili: km.ayar["namaz.ustcubuk"] === "kalan" ? "kalan" : "tam"; onSecildi: v => km.ayarla("namaz.ustcubuk", v) }
         }
         AyarSatiri {
-            baslik: _t("Sayaçta gösterilen vakitler"); aciklama: _t("Takvimdeki vakit ızgarası da bunları gösterir.")
+            alta: true; baslik: _t("Sayaçta gösterilen vakitler"); aciklama: _t("Takvimdeki vakit ızgarası da bunları gösterir.")
             Flow {
                 Layout.fillWidth: true; Layout.maximumWidth: 400; spacing: 4
                 Repeater {

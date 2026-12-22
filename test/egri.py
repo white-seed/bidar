@@ -22,7 +22,7 @@ def hepsi(o):
 
 
 def tuval():  # EgriGrafik (canlı grafik değil)
-    return next(x for x in hepsi(w.contentItem()) if x.property("enAz") is not None)
+    return next(x for x in hepsi(w.contentItem()) if x.property("enAz") is not None and x.property("cizilen") is not None)
 
 
 def cek(ad):

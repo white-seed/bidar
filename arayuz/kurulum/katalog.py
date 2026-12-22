@@ -21,7 +21,7 @@ from cekirdek import dil
 from cekirdek.dil import tahmini_ulke  # noqa: F401  (sihirbaz kullanır)
 from cekirdek.servis import AD, ESKI_KLASOR, KLASOR
 
-BASLANGICLAR = [  # (anahtar, ad, açıklama); varsayılan ilki
+BASLANGICLAR = [  # (anahtar, ad, açıklama); varsayılan ilki. ceviri: dinamik (sihirbaz.py dil.t ile)
     ("sade", "Sade", "Takvim, odak sayacı, hava, yapılacaklar ve çalan şarkı. Gerisini sonra eklersin."),
     ("ogrenci", "Öğrenci", "Ders programı, Pomodoro, alışkanlıklar ve notlar."),
     ("hepsi", "Her şey", "Bu bilgisayarda çalışan her bölüm."),

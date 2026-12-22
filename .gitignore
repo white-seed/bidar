@@ -2,7 +2,12 @@ __pycache__/
 *.pyc
 .ruff_cache/
 plan/
+.venv/
 # test çıktıları (görüntüler, loglar) depoya girmez; birim testleri ve araçlar girer
 test/out*/
 test/*.png
 test/*.log
+# sahte yerel (arac/ceviri.py sahte) ve çeviri dökümü (arac/ceviri.py dok)
+*/dil/qa.json
+eklentiler/*/dil/qa.json
+arac/ceviri-*.json

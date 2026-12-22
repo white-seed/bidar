@@ -1,7 +1,8 @@
 """Geliştirici denemesi: uygulamayı gerçek veriye dokunmadan, geçici bir klasörde açar; pencere kapanınca deneme servisi
-durdurulur ve klasör silinir. Kullanım: km.py deneme [kurulum|yayin] [--dil=tr|en]
+durdurulur ve klasör silinir. Kullanım: km.py deneme [kurulum|yayin|eklenti] [--dil=tr|en]
   kurulum  boş kurulum: ilk açılıştaki kurulum ekranı, ardından uygulama (varsayılan)
   yayin    bu kopyanın ayarlarıyla Geliştirici seçenekleri olmadan: arkadaşlarının göreceği uygulama
+  eklenti  boş veri, geliştirici kipi açık: yazılan eklentiyi denemek için
 KM_KURU=1 ile çalışır: donanıma (fan), KWin'e ve ağa yazılmaz, hava/namaz gibi çevrim içi veriler boş kalır."""
 import json, os, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -25,7 +26,7 @@ def _servisler(calisma):
 def main(args):
     tur = next((a for a in args if not a.startswith("--")), "kurulum")
     dil = next((a.split("=", 1)[1] for a in args if a.startswith("--dil=")), "")
-    if tur not in ("kurulum", "yayin") or dil not in ("", "tr", "en"):
+    if tur not in ("kurulum", "yayin", "eklenti") or dil not in ("", "tr", "en"):
         sys.exit(__doc__)
     from cekirdek.servis import VERI  # bu kopyanın (Geliştirici) gerçek veri klasörü: yalnız okunur
     kum = Path(tempfile.mkdtemp(prefix="bidar-deneme-"))
@@ -33,7 +34,9 @@ def main(args):
     calisma.mkdir(mode=0o700)
     ortam = {k: v for k, v in os.environ.items() if k not in ("KM_GELISTIRICI", "KM_KIMLIK")}
     ortam.update(KM_KURU="1", XDG_DATA_HOME=str(veri), XDG_CONFIG_HOME=str(kum / "ayar"), XDG_RUNTIME_DIR=str(calisma))
-    if tur == "yayin" or dil:
+    if (wl := ortam.get("WAYLAND_DISPLAY")) and "/" not in wl and os.environ.get("XDG_RUNTIME_DIR"):  # göreli ad yeni klasörde aranırdı
+        ortam["WAYLAND_DISPLAY"] = os.path.join(os.environ["XDG_RUNTIME_DIR"], wl)
+    if tur != "kurulum" or dil:
         ayar = {}
         if tur == "yayin":
             try:
@@ -41,7 +44,9 @@ def main(args):
             except (OSError, ValueError):
                 ayar = {}
             ayar = ayar if isinstance(ayar, dict) else {}
-            ayar.update({"genel.kuruldu": True, "genel.oturum": False})  # deneme oturum açılışına kayıt yazmasın
+            ayar.update({"genel.kuruldu": True, "genel.oturum": False, "genel.gelistirici": False})  # deneme oturum açılışına kayıt yazmasın
+        elif tur == "eklenti":
+            ayar.update({"genel.kuruldu": True, "genel.gelistirici": True})
         else:
             ayar["genel.kuruldu"] = False  # boş kurulum, yalnız dil önceden seçili
         if dil:

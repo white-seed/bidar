@@ -28,6 +28,7 @@ def hesap():
 ARALIK = 60
 UC = "https://ezanvakti.emushaf.net/"
 ONBELLEK = VERI / "namaz"
+# ceviri: yok (vakit kimlikleri)
 ANAHTAR = (("imsak", "Imsak"), ("güneş", "Gunes"), ("öğle", "Ogle"), ("ikindi", "Ikindi"), ("akşam", "Aksam"), ("yatsı", "Yatsi"))
 HARF = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛ", "cgiosuaiuCGIOSUAIU")
 _bellek = {}  # ilçe id -> {"t": son deneme, "gunler": {"YYYY-MM-DD": {...}}}
@@ -57,7 +58,7 @@ def ilce_id(yer):
         except (OSError, ValueError):
             kayit = {}
         ks = "|".join(x or "" for x in k)
-        if ks not in kayit:
+        if not kayit.get(ks):  # bulunamayan (None) kalıcı sayılmaz: sonraki açılışta yeniden aranır
             il = _buyuk(yer.get("il") or yer.get("ad"))
             sehir = next((s["SehirID"] for s in _al("sehirler/2") if s["SehirAdiEn"] == il), None)
             ilceler = _al(f"ilceler/{sehir}") if sehir else []

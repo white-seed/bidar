@@ -15,7 +15,7 @@ Kart {
     readonly property bool kutular: genis || genelde || boyut >= 6
     baslik: _t("Namaz")
     HoverHandler { id: gez }
-    ToolTip.visible: gez.hovered && !!(km.durum.namaz || {}).kaynak; ToolTip.delay: 400; ToolTip.text: _t("Kaynak: ") + (km.durum.namaz || {}).kaynak
+    ToolTip.visible: gez.hovered && !!(km.durum.namaz || {}).kaynak; ToolTip.delay: 400; ToolTip.text: _t("Kaynak: {kaynak}").replace("{kaynak}", () => (km.durum.namaz || {}).kaynak)
     // kimlik: altın, sakin; altın tonlu sayaç, vakit ızgarası (sıradaki altın çerçeveli)
     vurgu: km.tema.uyari; ton: 0.14; yatay: true; zemin: karis(vurgu, 0.04); zemin2: karis(vurgu, ton)
     readonly property color altin: Qt.tint(km.tema.yazi, Qt.alpha(km.tema.uyari, 0.45))

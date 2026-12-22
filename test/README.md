@@ -15,6 +15,9 @@ python3 km.py servis > "$XDG_DATA_HOME/servis.log" 2>&1 &    # PID'i not al; iş
 - `kurulum.py ÇIKTI`: kurulum sihirbazının her adımının görüntüsünü alır, seçimlerin `ayar.json`'a yazıldığını denetler (çalışan servis gerekmez).
 - `imlec.py KÖK`: `arayuz/standart/imlec.py` (KWin'den imleç konumu) için birim testi; sahte D-Bus kullanır.
 - `genele_ekle.py KÖK ÇIKTI`: kalıplı blok ve "Genel'e ekle" akışını kum havuzunda dener.
-- `cetele/birim.py`, `fan/birim.py`: Çetele ve Fan eklentilerinin birim testleri (servis gerekmez); `fan/ogren-ornek.json` Fan testinin örnek verisi.
+- `python3 arac/ceviri.py denetle` (kökten, servis gerekmez): çeviri denetimi; arayüz metni değişince çalıştır, çıkış kodu 0 olmalı. Ayrıntı AGENTS.md › i18n.
+- `cetele/birim.py`, `fan/birim.py`, `takvim/birim.py`: Çetele, Fan ve Takvim (başlıktan tür eşleşmesi, Türkçe ve İngilizce) birim testleri (servis gerekmez); `fan/ogren-ornek.json` Fan testinin örnek verisi.
+- `fan/taban.py`: elle kip tabanı (Özel 0 / Sessiz taban altı → sürücü), kararlı öğrenme örneği, gerçek bozuk otomatik verisiyle (`fan/ogren-bozuk.json`) grafik, gerçek makine verisiyle (`fan/ogren-sessiz.json`) Sessiz/Özel'in izlenen eğrisi azalmaz; ayrı `XDG_RUNTIME_DIR` ister.
+- `fan/surucu.py`: Fan yazma arka uçları sahte sysfs ağaçlarıyla (acer, thinkpad, nct6775, asus eğri, amdgpu; özgün durum, çökme, `geri-ver`, rakip denetleyici, izinler); ayrı `XDG_RUNTIME_DIR` ister, gerçek `/sys`'e dokunmaz.
 
 `KM_KURU=1` iken fan/profil donanıma yazılmaz, telefon eylemleri gönderilmez, servis ağa çıkmaz (Hava sabit örnek; Takvim not kasası betiğini (yapılandırıldıysa) yine çalıştırır, Google'ı yalnız iCal dosyası varsa ağ yerine `KM_SAHTE_ICS` dosyasından okur; Namaz yerel hesap, Konum araması boş, Sunucu TCP/SSH denemez, Sistem `checkupdates`/`tailscale` çalıştırmaz; ). Uyku zamanlayıcısını testte asla gerçek süreyle kurma.

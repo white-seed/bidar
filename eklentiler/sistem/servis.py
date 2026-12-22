@@ -47,6 +47,8 @@ def _nm(*alanlar):
 
 
 def vpn_oku(ctx):
+    if KURU:  # deneme penceresinin görüntüsünde gerçek bağlantı adı çıkmasın
+        return {"vpnler": [], "vpn": "", "vpn_durum": "yok", "vpn_tur": ""}
     tum = [(a[0].replace("\\:", ":"), a[1]) for a in _nm("-f", "NAME,TYPE", "connection", "show") if len(a) > 1 and a[1] in _VPN_TURLERI]
     adlar = list(dict.fromkeys(a for a, _ in tum))
     etkin = {a[0].replace("\\:", ":"): a[2] for a in _nm("-f", "NAME,TYPE,STATE", "connection", "show", "--active")
@@ -124,6 +126,23 @@ def pil_oku():
     return None
 
 
+PARLAKLIK = ("org.kde.ScreenBrightness", "/org/kde/ScreenBrightness/display0", "org.kde.ScreenBrightness.Display")  # Plasma 6
+_kuru_parlaklik = [70]  # testte gerçek ekrana dokunulmaz
+
+
+def parlaklik_oku():
+    """İlk ekranın parlaklığı {"parlaklik": 0-100, "parlaklik_ust": ham üst değer}; desteklenmiyorsa None'lar (panelde görünmez)."""
+    if KURU:
+        return {"parlaklik": _kuru_parlaklik[0], "parlaklik_ust": 100}
+    try:
+        v = json.loads(_calistir("busctl", "--user", "--json=short", "call", PARLAKLIK[0], PARLAKLIK[1],
+                                 "org.freedesktop.DBus.Properties", "GetAll", "s", PARLAKLIK[2]))["data"][0]
+        ust = int(v["MaxBrightness"]["data"])
+        return {"parlaklik": round(int(v["Brightness"]["data"]) / ust * 100), "parlaklik_ust": ust}
+    except (ValueError, KeyError, TypeError, IndexError, ZeroDivisionError):
+        return {"parlaklik": None, "parlaklik_ust": None}
+
+
 def _kisa_ses(s):
     port = (s.get("active_port") or "")
     ad = next((x.get("description", "") for x in s.get("ports", []) if x.get("name") == port), "")
@@ -143,6 +162,8 @@ def ses_oku():
 
 def ag_oku():
     ctx_ag = {}
+    if KURU:
+        return {"ag": dil.t("Örnek ağ"), "tur": "Wi-Fi", "aygit": "", "ip": "192.0.2.10"}
     for a in _nm("-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"):
         if len(a) > 2 and a[1] in ("802-11-wireless", "802-3-ethernet"):
             ctx_ag = {"ag": a[0].replace("\\:", ":"), "tur": "Wi-Fi" if "wireless" in a[1] else dil.t("Kablolu"), "aygit": a[2]}
@@ -203,8 +224,8 @@ _KORUMALI = ("systemd", "(sd-pam)", "dbus", "pipewire", "wireplumber", "kwin", "
              # öbür masaüstleri: oturumu taşıyan kabuk, pencere yöneticisi ve oturum süreçleri
              "Xorg", "gdm", "lightdm", "greetd", "gnome-shell", "gnome-session", "mutter", "gsd-", "xfce4-session", "xfwm4",
              "xfsettingsd", "xfce4-panel", "cinnamon", "muffin", "csd-", "mate-session", "marco", "budgie", "lxqt-session",
-             "openbox", "sway", "Hyprland", "hyprland", "labwc", "wayfire", "niri", "waybar", "cosmic-")
-_UYG = re.compile(r"app-(?!dbus-)(.+?)(?:@[0-9a-f]+\.service|-\d+\.scope)$")  # KDE/systemd uygulama birimi
+             "openbox", "i3", "bspwm", "awesome", "qtile", "river", "dwm", "gala", "metacity", "enlightenment", "startx", "xinit", "sway", "Hyprland", "hyprland", "labwc", "wayfire", "niri", "waybar", "cosmic-")
+_UYG = re.compile(r"app-(?!dbus-)(?:gnome-|flatpak-)?(.+?)(?:@[0-9a-f]+\.service|-\d+\.scope)$")  # KDE/GNOME/Flatpak uygulama birimi (addaki tire kaçışlı gelir, önekle karışmaz)
 _MASA = [Path.home() / ".local/share/applications", Path("/usr/share/applications"),
          Path("/var/lib/flatpak/exports/share/applications"), Path.home() / ".local/share/flatpak/exports/share/applications"]
 _adlar = {}
@@ -309,6 +330,8 @@ def guncelle(ctx):
     d.update(bakim_oku(d))
     if _vakit("pil", 30):
         d["pil"] = pil_oku()
+    if _vakit("parlaklik", 5 if d.get("parlaklik") is not None else 60):
+        d.update(parlaklik_oku())
     if _vakit("ses", 5):
         d.update(ses_oku())
     if _vakit("ag", 5):
@@ -331,6 +354,13 @@ def komut(ctx, c, a=None):
     d = ctx.durum
     if KURU and c in ("vpn", "ses", "sonlandir"):  # test servisi VPN'e, sese, süreçlere dokunmasın
         return _ileti(ctx, dil.t("kuru: {c} {a} çalıştırılmadı").format(c=c, a=repr(a)))
+    if c == "parlaklik" and d.get("parlaklik_ust") and isinstance(a, (int, float)) and not isinstance(a, bool):  # a: 1-100
+        v = max(1, min(100, round(a)))
+        if KURU:
+            _kuru_parlaklik[0] = v
+        else:  # son sayı 1: KDE'nin kendi parlaklık göstergesi çıkmasın
+            _calistir("busctl", "--user", "call", PARLAKLIK[0], PARLAKLIK[1], PARLAKLIK[2], "SetBrightness", "iu", str(round(d["parlaklik_ust"] * v / 100)), "1")
+        return {**d, "parlaklik": v}
     if c == "vpn" and d.get("vpn"):  # a: True bağlan, False kes
         _calistir("nmcli", "-w", "0", "connection", "up" if a else "down", "id", d["vpn"], sure=20)
         ctx.olay("vpn", {"ad": d["vpn"], "baglan": bool(a)})

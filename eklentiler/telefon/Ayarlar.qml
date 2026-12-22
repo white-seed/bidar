@@ -17,9 +17,9 @@ ColumnLayout {
         AyarSatiri {
             baslik: _t("KDE Connect")
             aciklama: a.l.length === 0 ? _t("Eşleşmiş cihaz yok; telefonda KDE Connect'i açıp bu bilgisayarla eşle.")
-                    : a.l.length === 1 ? _t("Tek cihaz eşli: ") + a.l[0].ad + "."
-                    : a.l.length + _t(" cihaz eşli · öncelikli: ") + (a.v ? a.v.ad : _t("ilk bağlı olan")) + _t(" (Telefon sayfası ⋯)")
-            Hap { text: a.l.some(x => x.bagli) ? _t("bağlı") : a.l.length ? _t("eşli") : "yok"; renk: a.l.some(x => x.bagli) ? km.tema.iyi : km.tema.soluk }
+                    : a.l.length === 1 ? _t("Tek cihaz eşli: {ad}.").replace("{ad}", () => a.l[0].ad)
+                    : _t("{n} cihaz eşli · öncelikli: {ad} (Telefon sayfası ⋯)").replace("{n}", a.l.length).replace("{ad}", () => a.v ? a.v.ad : _t("ilk bağlı olan"))
+            Hap { text: a.l.some(x => x.bagli) ? _t("bağlı") : a.l.length ? _t("eşli") : _t("yok"); renk: a.l.some(x => x.bagli) ? km.tema.iyi : km.tema.soluk }
         }
     }
 }

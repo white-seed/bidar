@@ -1,3 +1,8 @@
-# Bîdâr: acer hwmon fan denetim dosyalarını (pwm ve pwm_enable) yalnız kurulumu yapan kullanıcıya (UID @UID@, yetki-kur.sh yazar) yazılabilir yapar.
-# Her dosya ayrı: tek fanlı modelde olmayan dosya öbürlerini engellemez. ($$ = udev'de düz $)
-ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="acer", RUN+="/bin/sh -c 'cd /sys%p || exit 0; for f in pwm1 pwm2 pwm1_enable pwm2_enable; do [ -e $$f ] && chown @UID@ $$f && chmod 0644 $$f; done; exit 0'"
+# Bîdâr: desteklenen hwmon fan sürücülerinin denetim dosyalarını yalnız kurulumu yapan kullanıcıya (UID @UID@, yetki-kur.sh yazar)
+# yazılabilir yapar; grup ve öbürleri yazamaz, okuma izni sürücünün verdiği gibi kalır. Yalnız iki fan (pwm1, pwm2) kullanılır.
+# Sürücü adları eklentiler/fan/surucu.py SURUCULER ile aynı (GPU fanı amdgpu hariç; test/fan/surucu.py denetler); nct6683/nct6687
+# başka sürücüdür, kapsanmaz. Her dosya ayrı: modelde olmayan dosya öbürlerini engellemez. thinkpad_acpi'de pwm1 yalnız
+# fan_control=1 ile yazılır. ($$ = udev'de düz $)
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="acer|thinkpad|dell_smm|asus|hp|legion_hwmon|nct6106|nct6116|nct6775|nct6776|nct6779|nct6791|nct6792|nct6793|nct6795|nct6796|nct6797|nct6798|nct6799|it8*", RUN+="/bin/sh -c 'cd /sys%p || exit 0; for f in pwm1 pwm2 pwm1_enable pwm2_enable; do [ -f $$f ] && chown @UID@ $$f && chmod u+w,go-w $$f; done; exit 0'"
+# asus-wmi özel fan eğrisi: elle pwm yok; eğri noktaları ve eğriyi açan enable
+ACTION=="add|change", SUBSYSTEM=="hwmon", ATTR{name}=="asus_custom_fan_curve", RUN+="/bin/sh -c 'cd /sys%p || exit 0; for f in pwm1_enable pwm2_enable pwm[12]_auto_point[1-8]_pwm pwm[12]_auto_point[1-8]_temp; do [ -f $$f ] && chown @UID@ $$f && chmod u+w,go-w $$f; done; exit 0'"

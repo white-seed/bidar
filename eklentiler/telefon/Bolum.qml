@@ -81,7 +81,7 @@ GridLayout {
                 onPaint: {
                     const x = getContext("2d"); x.reset(); x.scale(width / 520, height / 170)
                     const L = 34, R = 510, T = 10, B = 144, simdi = Date.now() / 1000
-                    x.font = _t("10px monospace"); x.lineWidth = 1
+                    x.font = "10px monospace"; x.lineWidth = 1
                     const px = ts => L + (R - L) * (1 - (simdi - ts) / 86400), py = p => B - (B - T) * p / 100
                     x.fillStyle = km.tema.soluk; x.strokeStyle = km.tema.cizgi; x.textAlign = "right"
                     for (const p of [0, 25, 50, 75, 100]) { x.beginPath(); x.moveTo(L, py(p)); x.lineTo(R, py(p)); x.stroke(); x.fillText(p + "", L - 6, py(p) + 4) }

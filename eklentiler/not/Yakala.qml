@@ -36,7 +36,7 @@ Rectangle {
                 Layout.fillWidth: true; elide: Text.ElideRight; color: yk.p.yazi
                 font { family: yk.p.mono; pixelSize: yk.kucuk ? 12 : 13; weight: Font.DemiBold; letterSpacing: 1 }
                 text: !yk.k ? "" : yk.k.bitiyor ? _t("YAZIYA ÇEVRİLİYOR…")
-                      : (yk.ses ? _t("KAYDEDİLİYOR  ") : _t("DİKTE DİNLİYOR  ")) + yk.p.sn(Math.max(0, w.an - yk.k.bas * 1000) / 1000)
+                      : (yk.ses ? _t("KAYDEDİLİYOR") : _t("DİKTE DİNLİYOR")) + "  " + yk.p.sn(Math.max(0, w.an - yk.k.bas * 1000) / 1000)
             }
             Label {
                 visible: !!yk.k && !yk.k.bitiyor; text: _t("Vazgeç"); color: yk.p.soluk; font.pixelSize: 12

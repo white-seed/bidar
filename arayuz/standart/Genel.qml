@@ -140,7 +140,8 @@ Item {
         const sig = c.sigmayan.map(i => bilgi(dizi[i].k).ad), anahtar = ad + ":" + sig.join(",")
         if (sig.length && !gosterildi[anahtar]) {
             gosterildi[anahtar] = true
-            bildir(sig.length + _t(" blok sığmadı: ") + sig.join(", ") + _t(". Düzenle'de boş hücreye basıp geri ekleyebilirsin."))
+            bildir((sig.length === 1 ? _t("{n} blok sığmadı: {adlar}. Düzenle'de boş hücreye basıp geri ekleyebilirsin.", "tekil")
+                   : _t("{n} blok sığmadı: {adlar}. Düzenle'de boş hücreye basıp geri ekleyebilirsin.")).replace("{n}", sig.length).replace("{adlar}", () => sig.join(", ")))
         }
     }
     Timer { id: akiciBitir; interval: 220; onTriggered: g.akici = false }
@@ -156,6 +157,17 @@ Item {
         const c = diz(sabit, [], false), o = c.k[i]
         return o && o.x === x && o.y === y && o.w === w && o.h === h && !c.sigmayan.length ? c.k : null
     }
+    // i bloğunu w×h yapar: önce olduğu yerden, sonra eski yerini örtecek biçimde sola/yukarı; her (kalıp seçici) ise tuvalin en yakın boş yerine
+    function sigdir(i, w, h, don, her) {
+        const a = don[i], y = []
+        for (let x = 0; x + w <= ns; x++) for (let z = 0; z + h <= nr; z++) {
+            const ort = x <= a.x && z <= a.y && x + w >= a.x + a.w && z + h >= a.y + a.h
+            if (ort || her || w < a.w && x === a.x && z === a.y || h < a.h && x === a.x && z === a.y) y.push([x, z, Math.abs(a.x - x) + Math.abs(a.y - z) + (ort ? 0 : 100)])
+        }
+        y.sort((p, q) => p[2] - q[2])
+        for (const [x, z] of y) { const k = dene(i, x, z, w, h, don); if (k) return k }
+        return null
+    }
     function basla(i, tur, sahne) {
         const o = konum[i], p = mapFromItem(null, sahne.x, sahne.y)
         is = { i: i, tur: tur, don: konum, x: o.x, y: o.y, w: o.w, h: o.h, p0: p, px: o.x * hx, py: o.y * hy, red: null }
@@ -169,6 +181,7 @@ Item {
             x = Math.round(s.px / hx); y = Math.round(s.py / hy)
         } else {  // köşeden: imlece en yakın izinli kalıp (tuvalden taşan ya da yer tutmayan reddedilir)
             const G = o.w * hx + dx, Y = o.h * hy + dy
+            s.yalnizYan = dy > hy * 0.6 && dx < hx * 0.5 && !izinli(dizi[is.i].k).some(a => a.h > o.h)
             let ed = Infinity
             for (const a of izinli(dizi[is.i].k)) {
                 const d = ((G - a.w * hx) / hx) ** 2 + ((Y - a.h * hy) / hy) ** 2
@@ -176,21 +189,22 @@ Item {
             }
         }
         if (x !== is.x || y !== is.y || gw !== is.w || gh !== is.h) {
-            const k = dene(is.i, x, y, gw, gh, is.don)
-            if (k) { s.x = x; s.y = y; s.w = gw; s.h = gh; s.red = null; konum = k }
+            const k = is.tur === "tasi" ? dene(is.i, x, y, gw, gh, is.don) : sigdir(is.i, gw, gh, is.don, false)
+            if (k) { s.x = k[is.i].x; s.y = k[is.i].y; s.w = gw; s.h = gh; s.red = null; konum = k }
             else if (is.tur !== "tasi") s.red = [gw, gh]
         } else s.red = null
         is = s
     }
     function birak() {
         if (!is) return
-        const red = is.red, degisti = JSON.stringify(konum) !== JSON.stringify(is.don)
+        const red = is.red, yan = is.yalnizYan, degisti = JSON.stringify(konum) !== JSON.stringify(is.don)
         is = null
         if (degisti) kaydet(yeniListe(konum))
         if (red) bildir(_t("Bu boyuta yer yok: önce bir bloğu küçült ya da kaldır."))
+        else if (yan && !degisti) bildir(_t("Bu blok aşağı doğru büyümez."))
     }
     function boyutla(i, o) {  // kalıp seçici
-        const a = konum[i], k = dene(i, Math.min(a.x, ns - o.w), Math.min(a.y, nr - o.h), o.w, o.h, konum)
+        const k = sigdir(i, o.w, o.h, konum, true)
         if (k) kaydet(yeniListe(k)); else bildir(_t("Bu boyuta yer yok: önce bir bloğu küçült ya da kaldır."))
     }
     function kaldir(i) {
@@ -198,7 +212,7 @@ Item {
         k[i] = null
         const d = yeniListe(k)
         if (![ad, "genis", "dort", "dar"].some(a => dz(d[i].yer[a]))) d.splice(i, 1)  // hiçbir ızgarada görünmüyor
-        kaydet(d); bildir(ad0 + _t(" kaldırıldı."), () => kaydet(once))
+        kaydet(d); bildir(_t("{ad} kaldırıldı.").replace("{ad}", () => ad0), () => kaydet(once))
     }
     function yerle(k, hucre) {  // yeni blok bu ızgarada nereye (yoksa null); önce varsayılan kalıp, sığmazsa küçüğü; hücreye en yakın
         const i = dizi.findIndex(b => b.k === k), j = i < 0 ? dizi.length : i, l = izinli(k)
@@ -262,6 +276,14 @@ Item {
         MenuItem {
             visible: !g.yerVar && g.eklenebilir.length > 0; height: visible ? implicitHeight : 0; enabled: false; opacity: 0.6
             text: _t("Yer yok: önce bir bloğu kaldır ya da küçült")
+        }
+        MenuItem {  // blok masaüstünde de durur (Masaustu.qml); Genel'deki yeri değişmez
+            readonly property string k: sagMenu.hedef >= 0 ? (g.dizi[sagMenu.hedef] || {}).k || "" : ""
+            readonly property var masa: km.ayar["genel.masaustu"] || []
+            readonly property bool var_: masa.some(b => b.k === k)
+            objectName: "masaustune"; visible: km.masaustuVar || var_; height: visible ? implicitHeight : 0; enabled: k !== ""
+            text: var_ ? _t("Masaüstünden kaldır") : _t("Masaüstüne koy")
+            onTriggered: km.ayarla("genel.masaustu", var_ ? masa.filter(b => b.k !== k) : masa.concat([{ k: k, ad: g.konum[sagMenu.hedef].ad }]))
         }
         MenuItem { text: _t("Bu bloğu kaldır"); enabled: sagMenu.hedef >= 0; onTriggered: g.kaldir(sagMenu.hedef) }
     }
@@ -381,6 +403,7 @@ Item {
                     }
                     Row {  // kalıp seçici
                         visible: ld.l.length > 1; spacing: 3
+                        scale: Math.min(1, (parent.width - 24) / width); transformOrigin: Item.BottomRight  // küçük hücrede yandaki bloğa taşmasın
                         anchors { bottom: parent.bottom; right: parent.right; bottomMargin: 6; rightMargin: 16 }
                         Repeater {
                             model: ld.l

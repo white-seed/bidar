@@ -1,7 +1,7 @@
 .pragma library
 // Çetele yardımcıları: süre biçimi, konular (renk km.tema anahtarı), canlı süre, D-gün.
 const RENKLER = ["serin", "mor", "iyi", "uyari", "sicak", "kotu", "uzun", "kisa"]
-const NEDENLER = ["Mola", "Namaz", "Yemek", "Toplantı"]
+const NEDENLER = ["Mola", "Namaz", "Yemek", "Toplantı"]  // ceviri: dinamik (gösterirken _t)
 function iki(n) { return String(n).padStart(2, "0") }
 function hms(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ":" + iki(Math.floor(s % 3600 / 60)) + ":" + iki(s % 60) }
 function hm(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ":" + iki(Math.floor(s % 3600 / 60)) }
@@ -40,7 +40,7 @@ function dgun(ayar, takvim, an) {
     const l = (ayar["takvim.gerisayim"] || []).map(x => ({ ad: x.ad, gun: fark(x.tarih) }))
     for (const g of (takvim || {}).gunler || [])
         for (const b of g.bloklar || [])
-            if (b.tur === "sinav" || /sınav|final|vize|quiz/i.test(b.baslik || "")) l.push({ ad: (b.baslik || "").split("(")[0].trim(), gun: fark(g.gun) })
+            if (b.tur === "sinav" || /sınav|final|vize|quiz|\bexams?\b|midterm/i.test(b.baslik || "")) l.push({ ad: (b.baslik || "").split("(")[0].trim(), gun: fark(g.gun) })
     const s = l.filter(x => x.gun >= 0).sort((a, b) => a.gun - b.gun)
     return s.length ? s[0] : null
 }

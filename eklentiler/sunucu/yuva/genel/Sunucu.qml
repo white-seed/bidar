@@ -38,13 +38,13 @@ Kart {
                 spacing: 8; Layout.fillWidth: true
                 Rectangle { visible: !k.kimlik; width: 8; height: 8; radius: 4; color: s.acik ? km.tema.iyi : km.tema.kotu }
                 Label { text: k.kimlik ? s.ad.toLowerCase() : s.ad; color: k.yesil; font { family: k.yazi; pixelSize: 13 } Layout.fillWidth: true; elide: Text.ElideRight }
-                Label { text: k.kimlik ? (s.acik ? "✓ " + s.ms + " ms" : "✗") : s.acik ? s.ms + " ms" : _t("kapalı")
+                Label { text: k.kimlik ? (s.acik ? "✓ " + s.ms + " ms" : "✗") : s.acik ? s.ms + " ms" : _t("kapalı", "durum")
                         color: k.kimlik ? (s.acik ? km.tema.iyi : km.tema.kotu) : km.tema.soluk; font { family: km.tema.mono; pixelSize: k.kimlik ? 12 : 11 } }
             }
         }
     }
     Label { visible: k.kurulu && !!k.d.ayrinti; color: km.tema.soluk; font { family: k.yazi; pixelSize: 12 } Layout.fillWidth: true; elide: Text.ElideRight
-            text: k.d.ayrinti ? [k.d.ayrinti.pil != null ? _t("Pil %") + k.d.ayrinti.pil : "",
+            text: k.d.ayrinti ? [k.d.ayrinti.pil != null ? _t("Pil %{n}").replace("{n}", k.d.ayrinti.pil) : "",
                                  k.d.ayrinti.isi != null ? Math.round(k.d.ayrinti.isi) + " °C" : "",
-                                 k.d.ayrinti.calisma != null ? Math.floor(k.d.ayrinti.calisma / 86400) + _t(" gün açık") : ""].filter(x => x).join(" · ") : "" }
+                                 k.d.ayrinti.calisma != null ? (Math.floor(k.d.ayrinti.calisma / 86400) === 1 ? _t("{n} gün açık", "tekil") : _t("{n} gün açık")).replace("{n}", Math.floor(k.d.ayrinti.calisma / 86400)) : ""].filter(x => x).join(" · ") : "" }
 }

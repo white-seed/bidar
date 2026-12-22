@@ -22,8 +22,8 @@ ColumnLayout {
             baslik: _t("Ev sunucusu")
             readonly property bool kurulu: !!(km.ayar["sunucu.adres"] || "").trim()
             aciklama: !kurulu ? _t("Kurulmamış: adresi Gelişmiş'ten gir")
-                      : km.ayar["sunucu.adres"] + " · " + (a.d.acik ? _t("açık") + (a.d.ms != null ? ", " + a.d.ms + " ms" : "") : _t("bağlanılamadı"))
-            Hap { text: !durumSatir.kurulu ? _t("kurulmamış") : a.d.acik ? _t("açık") : _t("kapalı"); renk: !durumSatir.kurulu ? km.tema.soluk : a.d.acik ? km.tema.iyi : km.tema.kotu }
+                      : km.ayar["sunucu.adres"] + " · " + (a.d.acik ? _t("açık", "durum") + (a.d.ms != null ? ", " + a.d.ms + " ms" : "") : _t("bağlanılamadı"))
+            Hap { text: !durumSatir.kurulu ? _t("kurulmamış") : a.d.acik ? _t("açık", "durum") : _t("kapalı", "durum"); renk: !durumSatir.kurulu ? km.tema.soluk : a.d.acik ? km.tema.iyi : km.tema.kotu }
         }
         gelismis: [
             AyarSatiri { baslik: _t("Adres"); aciklama: _t("IP ya da ad (ör. Tailscale adresi)")

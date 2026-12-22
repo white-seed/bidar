@@ -6,19 +6,26 @@ function dk(s) { const p = s.split(":"); return +p[0] * 60 + +p[1] }
 const TURAD = { ders: _t("ders"), calisma: _t("çalışma"), sinav: _t("sınav"), toplanti: _t("toplantı"), etkinlik: _t("etkinlik"), kisisel: _t("kişisel"), namaz: _t("namaz", "tur") }
 const RENK0 = { ders: "#7cc4ff", calisma: "#ff8a5c", sinav: "#ff6b6b", toplanti: "#4fd1c5", etkinlik: "#b892ff", kisisel: "#5fd39a", namaz: "#f2c25b" }
 function renk(tk, ayar) { return (ayar || {})[tk] || RENK0[tk] || RENK0.etkinlik }
+// Başlıktan tür: arayüz dilinden bağımsız Türkçe ve İngilizce sözcükler (kullanıcı verisi, çevrilmez). Sıra önemli.
+const SOZCUK = [  // ceviri: yok
+    ["sinav", /sınav|final|vize|quiz|\bexams?\b|midterm/],
+    ["calisma", /çalışma|ödev|tekrar|\bstudy(ing)?\b|homework|assignment|\breviews?\b|revision/],
+    ["toplanti", /toplantı|görüşme|meeting|interview/],
+    ["ders", /\bclass\b|\bclasses\b|lecture/],
+    ["kisisel", /kitap|spor|bakım|kişisel|yürüyüş|\bbooks?\b|\breading\b|\bsports?\b|workout|\bgym\b|maintenance|chores|\bwalk(s|ing)?\b|personal/]
+]
+// Küçük harfe indirme: Türkçe İ/I (İ→i, I→ı) ve düz toLowerCase birlikte, ikisi de denenir ("MAINTENANCE", "SINAV").
+function kucukHarf(s) { s = s || ""; return s.replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase() + "\n" + s.toLowerCase() }
 function turBul(tur, kucuk, ders) {  // elle girilende tür hazır; öbürlerinde başlıktan
     if (tur && tur !== "namaz" && RENK0[tur]) return tur
     if (ders) return "ders"
-    if (/sınav|final|vize|quiz/.test(kucuk)) return "sinav"
-    if (/çalışma|ödev|tekrar/.test(kucuk)) return "calisma"
-    if (/toplantı|görüşme/.test(kucuk)) return "toplanti"
-    if (/kitap|spor|bakım|kişisel|yürüyüş/.test(kucuk)) return "kisisel"
+    for (const [tk, r] of SOZCUK) if (r.test(kucuk)) return tk
     return "etkinlik"
 }
 function bloklar(t, n, liste) {  // n: günün dakikası; liste verilmezse bugün
     return (liste || (t || {}).bugun || []).map(b => {
         const m = b.baslik.match(/^(.*?)\s*\((ders)\)$/)  // yalnız "(ders)" ek olarak ayrılır; öbür parantezler adın parçası
-        const kucuk = b.baslik.replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()  // Türkçe İ/I
+        const kucuk = kucukHarf(b.baslik)
         const tk = turBul(b.tur, kucuk, !!m), tur = TURAD[tk]
         const b0 = dk(b.bas), b1 = dk(b.bit) <= b0 ? dk(b.bit) + 1440 : dk(b.bit)  // gece yarısını aşan blok
         return { ham: b, bas: b.bas, kaynak: b.kaynak || "vault", bit: b.bit, b0: b0, b1: b1, ad: m ? m[1] : b.baslik, tur: tur, tk: tk, aciklama: b.aciklama || "",
@@ -41,7 +48,7 @@ function seritler(bl) {
 }
 
 // Vakit adları (QVariantMap anahtarları alfabetik geldiği için sıra sabit) ve "-e/-a" halleri.
-const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]
+const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]  // ceviri: yok (kimlik)
 const AD = { "imsak": _t("İmsak"), "güneş": _t("Güneş"), "öğle": _t("Öğle"), "ikindi": _t("İkindi"), "akşam": _t("Akşam"), "yatsı": _t("Yatsı") }
 const EK = { "imsak": _t("İmsak'a"), "güneş": _t("Güneş'e"), "öğle": _t("Öğle'ye"), "ikindi": _t("İkindi'ye"), "akşam": _t("Akşam'a"), "yatsı": _t("Yatsı'ya") }
 // Sıradaki vakit ve kalan süre. secili: gösterilecek vakitler (boşsa hepsi).
@@ -61,14 +68,29 @@ function kalanGun(tarih, an) {
     return Math.round((d - b) / 86400000)
 }
 
-// Tarih yardımcıları (Takvim sayfası ve küçük pencere): "YYYY-MM-DD", Pzt = 0.
-const GUNAD = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(_t)
-const AYAD = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"].map(_t)
+// Tarih yardımcıları (Takvim sayfası ve küçük pencere): "YYYY-MM-DD", hg(): Pzt = 0.
+// Ay ve gün adları arayüz dilinin yerelinden (Qt.locale; dayName 0 = Pazar; biçim 0 = uzun, 1 = kısa)
+const GUNAD = [1, 2, 3, 4, 5, 6, 0].map(g => Qt.locale(_yerel).dayName(g, 1))
+// Haftanın ilk günü yerelden (Locale.firstDayOfWeek: 0 = Pazar), Pzt = 0 indeksine çevrilmiş: Türkçe 0, en_US 6 (Pazar).
+// GUNAD ve hg() veri indeksi (Pzt = 0) olarak kalır; ekrandaki sıra için hs(), sirala() ve GUNSIRA.
+const ILKGUN = (Qt.locale(_yerel).firstDayOfWeek + 6) % 7
+function sirala(l) { return l.slice(ILKGUN).concat(l.slice(0, ILKGUN)) }  // Pzt'den başlayan 7'li liste -> yerel sıra
+const GUNSIRA = sirala(GUNAD)
+const AYAD = [...Array(12).keys()].map(m => Qt.locale(_yerel).monthName(m, 0))
+function tarihAd(d) {  // "18 Aralık Cum"
+    return _t("{gun} {ay} {haftagunu}").replace("{gun}", d.getDate()).replace("{ay}", AYAD[d.getMonth()]).replace("{haftagunu}", GUNAD[hg(d)])
+}
+function uzunAd(d) {  // "18 Aralık 2026, Cum"
+    return _t("{gun} {ay} {yil}, {haftagunu}").replace("{gun}", d.getDate()).replace("{ay}", AYAD[d.getMonth()])
+        .replace("{yil}", d.getFullYear()).replace("{haftagunu}", GUNAD[hg(d)])
+}
+function ayYil(d) { return _t("{ay} {yil}").replace("{ay}", AYAD[d.getMonth()]).replace("{yil}", d.getFullYear()) }
 function gk(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
 function tarih(gs) { return new Date(gs + "T00:00:00") }
 function ekle(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 function hg(d) { return (d.getDay() + 6) % 7 }
-function haftaBasi(d) { return ekle(d, -hg(d)) }
+function hs(d) { return (hg(d) - ILKGUN + 7) % 7 }  // haftadaki yerel sıra
+function haftaBasi(d) { return ekle(d, -hs(d)) }
 function dk2s(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }
 // Gün -> birleşik bloklar: bugün..+7 (gunler) ve istenen aralık (aralik); ikisinde varsa gunler (daha taze).
 function harita(t) {

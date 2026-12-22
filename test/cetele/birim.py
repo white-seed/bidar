@@ -227,6 +227,25 @@ komut("kayit_ekle", {"konu": "Olasılık", "bas": "05:00", "bit": "05:30"}, "202
 komut("geri_al")
 bak(b"bozuk \xff bayt\n" in S.KAYIT.read_bytes(), "geçersiz bayt yeniden yazımda korunur")
 
+# konusuz satır okumayı durdurmaz; id'siz satır kimlik alır; bozuk plan silinmez
+with open(S.KAYIT, "a") as f:
+    f.write('{"id": "kk", "bas": "2026-12-16T09:00", "bit": "2026-12-16T10:00"}\n{"konu": "İdsiz", "bas": "2026-12-16T09:00", "bit": "2026-12-16T10:00"}\n')
+idsiz = next(k for k in S.kayitlar() if k["konu"] == "İdsiz")
+bak(idsiz["id"] and not any(k["id"] == "kk" for k in S.kayitlar()), "konusuz satır atlanır, id'siz satır kimlik alır")
+komut("kayit_duzenle", {"id": idsiz["id"], "konu": "Olasılık"}, "2026-12-17T06:00"); komut("geri_al")
+eski_plan = S.PLAN.read_text() if S.PLAN.exists() else None
+S.PLAN.write_text('{"bloklar": [{"bas": "10:00", "bit": "11:00",}]}')
+komut("plan_ekle", {"konu": "Olasılık", "bas": "12:00", "bit": "13:00"})
+bak(len(list(S.PLAN.parent.glob("plan-bozuk-*.json"))) == 1 and len(S.planlar()) == 1, "bozuk plan.json kenara alınır")
+S.PLAN.write_text(eski_plan) if eski_plan is not None else S.PLAN.unlink()
+S._v["pimza"] = None
+# gün sınırını (04:00) aşan kayıt
+i = komut("kayit_ekle", {"konu": "Olasılık", "bas": "03:30", "bit": "04:30", "gun": "2026-12-15"}, "2026-12-17T06:00")["cevap"]["sonuc"]["id"]
+k = S.bul(i); bak(k["bas"][:16] == "2026-12-16T03:30" and k["bit"][:16] == "2026-12-16T04:30", "gün sınırını aşan kayıt eklenir")
+komut("kayit_duzenle", {"id": i, "konu": "Başka", "bas": "03:30", "bit": "04:30"})
+bak(S.bul(i)["e"] - S.bul(i)["b"] == 3600 and S.bul(i)["konu"] == "Başka", "gün sınırını aşan kaydın konusu değişir")
+komut("geri_al"); komut("geri_al")
+
 # boşluğun yalnız bir kısmı sayılır; sayaç dönüşten sürer
 komut("baslat", {"konu": "Olasılık"}, "2026-12-17T07:00")
 S._olay.put(("bos", T("2026-12-17T07:30"), None)); tik("2026-12-17T07:31")

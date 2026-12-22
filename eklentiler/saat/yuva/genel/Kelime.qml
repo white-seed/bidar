@@ -32,7 +32,7 @@ Kart {
         Item { Layout.fillHeight: true; visible: o.kb !== 1 }
         Label {
             visible: o.kb === 0 || o.kb === 2 && !!o.namaz; Layout.alignment: ic.hiza; textFormat: Text.StyledText
-            text: o.kb === 0 ? o.hm + (o.tarih ? " · " + o.d.getDate() + " " + S.AY[o.d.getMonth()].slice(0, 3) : "")
+            text: o.kb === 0 ? o.hm + (o.tarih ? " · " + o.d.getDate() + " " + S.ayKisa(o.d.getMonth()) : "")
                 : o.namaz ? o.namaz.ad + " " + o.namaz.saat + "  <font color='" + km.tema.soluk + "'>· " + o.namaz.kalan + "</font>" : ""
             color: o.kb === 0 ? km.tema.soluk : km.tema.uyari; font { family: o.kb === 0 ? km.tema.mono : w.font.family; pixelSize: 12; weight: Font.DemiBold }
         }

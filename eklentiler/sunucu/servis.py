@@ -23,7 +23,7 @@ def _olc(adres, port):
     try:
         with socket.create_connection((adres, int(port)), timeout=2):
             return round((time.monotonic() - t) * 1000)
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError, OverflowError):
         return None
 
 
@@ -92,12 +92,14 @@ def guncelle(ctx, zorla=False):
         return {"kurulu": bool(adres), "acik": False, "ms": None, "kontrol": time.time() if adres else None,
                 "son_gorulme": ctx.durum.get("son_gorulme"), "ayrinti": None, "ayrinti_not": dil.t("KM_KURU: bağlantı denenmedi") if KURU and adres else "",
                 "kuru": KURU, "servisler": [{"ad": s.get("ad", ""), "port": s["port"], "ms": None, "acik": False} for s in liste]}
-    with ThreadPoolExecutor(max(1, len(liste))) as ex:
-        ms = list(ex.map(lambda s: _olc(adres, s["port"]), liste))
+    ssh = _port(ctx.ayar("ssh_port"))  # QML sayısı double gelebilir
+    portlar = [_port(s["port"]) for s in liste]
+    with ThreadPoolExecutor(len(liste) + 1) as ex:
+        ms = list(ex.map(lambda p: _olc(adres, p), portlar if ssh in portlar else [*portlar, ssh]))
     servisler = [{"ad": s.get("ad", ""), "port": s["port"], "ms": m, "acik": m is not None} for s, m in zip(liste, ms)]
-    acik = [s["ms"] for s in servisler if s["acik"]]
-    ssh_acik = any(_port(s["port"]) == _port(ctx.ayar("ssh_port")) and s["acik"] for s in servisler)  # QML sayısı double gelebilir
-    pencere = bool(getattr(getattr(ctx, "s", None), "istemci", True))  # pencere bağlı mı (bilinmiyorsa açık sayılır)
+    acik = [m for m in ms if m is not None]
+    ssh_acik = ms[portlar.index(ssh) if ssh in portlar else -1] is not None
+    pencere = bool(getattr(getattr(ctx, "s", None), "bakan", True))  # pencere bağlı mı (bilinmiyorsa açık sayılır)
     if zorla or pencere or _ssh["t"] is None or time.monotonic() - _ssh["t"] >= SSH_SEYREK:
         _ssh["t"], _ssh["v"] = time.monotonic(), _ayrinti(ctx, ssh_acik)
     ayrinti, aciklama = _ssh["v"]

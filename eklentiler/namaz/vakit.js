@@ -1,7 +1,7 @@
 // Namaz vakitleri: adlar, sıra ve sıradaki vakit. Takvim eklentisine bağlı olmasın diye burada (Takvim yokken de çalışır).
 .pragma library
 // Vakit adları (QVariantMap anahtarları alfabetik geldiği için sıra sabit) ve "-e/-a" halleri.
-const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]
+const SIRA = ["imsak", "güneş", "öğle", "ikindi", "akşam", "yatsı"]  // ceviri: yok (kimlik)
 const AD = { "imsak": _t("İmsak"), "güneş": _t("Güneş"), "öğle": _t("Öğle"), "ikindi": _t("İkindi"), "akşam": _t("Akşam"), "yatsı": _t("Yatsı") }
 const EK = { "imsak": _t("İmsak'a"), "güneş": _t("Güneş'e"), "öğle": _t("Öğle'ye"), "ikindi": _t("İkindi'ye"), "akşam": _t("Akşam'a"), "yatsı": _t("Yatsı'ya") }
 // Yerin duvar saati: vakitler konumun saat diliminde (HH:MM), bilgisayarın dilimi başka olabilir. ofset: yerin UTC farkı (sn; servis

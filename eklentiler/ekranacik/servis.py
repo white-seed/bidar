@@ -61,6 +61,13 @@ def kilit(acik):
             except OSError as e:  # systemd-inhibit yok ya da çalıştırılamadı
                 _hata = dil.t("systemd-inhibit bulunamadı, ekran açık tutulamıyor") if isinstance(e, FileNotFoundError) else dil.t("Ekran açık tutulamadı") + f": {e.strerror or e}"
                 return False
+            if not KURU:
+                try:  # izin yoksa systemd-inhibit hemen ölür: kilit açılmış sayılmasın
+                    _p.wait(0.2)
+                    _p, _hata = None, dil.t("Ekran açık tutulamadı")
+                    return False
+                except subprocess.TimeoutExpired:
+                    pass
             _hata, _t = None, time.time()
             return True
         if not acik and _calisiyor():
